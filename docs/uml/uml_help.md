@@ -1,41 +1,66 @@
-# UML Diagrams — THE SECRET SOCIETY
+# UML Guide for THE SECRET SOCIETY
 
-**Document:** UML Design\
-**Project:** THE SECRET SOCIETY\
-**SRS Reference:** SRS-TSS-1.0\
+**Document:** UML Design
+**Reference:** SRS-TSS-1.0
 **Version:** 1.0
 
 ---
 
-## 1. Introduction
+## Table of Contents
 
-This document presents the UML design of **THE SECRET SOCIETY**, a web-based collaborative detective-investigation system. The diagrams are derived from the user requirements, functional requirements, business rules, and technical constraints defined in SRS-TSS-1.0.
-
-The design covers the main actors and use cases, domain classes, important interaction sequences, activity flows, state transitions, software components, package organization, and deployment environment.
-
-### 1.1 System scope
-
-Version 1.0 supports public case information, email one-time-code and Google authentication, member profiles, private teams, invitation codes, case-specific investigation roles, investigation tools, persistent notes and messages, and a collective final-verdict process.
-
-The system is a responsive web application based on Next.js, React, and TypeScript. PostgreSQL is used for persistent data and Prisma ORM provides the data-access layer. Auth.js manages authentication and sessions.
-
-### 1.2 Design decisions
-
-- Investigation roles (Investigator, Analyst, Archivist, and Strategist) are assigned to a member for a particular case; they are not permanent user subtypes.
-- Suspect interviews use predefined questions and case-authored responses. Free-form AI-generated dialogue is outside Version 1.0.
-- Crime scenes are two-dimensional images with selectable hotspots.
-- Each deduction-board snapshot belongs to one member and one case. Live shared-board synchronization is outside Version 1.0.
-- Team messages are stored and retrieved from the database; real-time delivery is not guaranteed.
-- The canonical case solution remains on the server and is evaluated only after all current team members confirm the submitted verdict.
+- [Use Cases](#use-cases)
+  - [Overview (UC-01)](#overview-uc-01)
+  - [Guest (UC-02)](#guest-uc-02)
+  - [Registered Member (UC-03)](#registered-member-uc-03)
+  - [Team Leader (UC-04)](#team-leader-uc-04)
+  - [Team Member (UC-05)](#team-member-uc-05)
+  - [Investigation Roles (UC-06)](#investigation-roles-uc-06)
+- [Classes](#classes)
+  - [Domain Model (CD-01)](#domain-model-cd-01)
+  - [Case Content (CD-02)](#case-content-cd-02)
+  - [Investigation Records (CD-03)](#investigation-records-cd-03)
+  - [Collaboration and Final Verdict (CD-04)](#collaboration-and-final-verdict-cd-04)
+  - [Authentication (CD-05)](#authentication-cd-05)
+  - [Storage (CD-06)](#storage-cd-06)
+  - [API Data (CD-07)](#api-data-cd-07)
+- [Message Sequences](#message-sequences)
+  - [Sign-in with One-Time Code (SD-01)](#sign-in-with-one-time-code-sd-01)
+  - [Sign-in with Google (SD-02)](#sign-in-with-google-sd-02)
+  - [Team Creation and Invitation (SD-03)](#team-creation-and-invitation-sd-03)
+  - [Joining a Team (SD-04)](#joining-a-team-sd-04)
+  - [Role Selection (SD-05)](#role-selection-sd-05)
+  - [Suspect Interrogation (SD-06)](#suspect-interrogation-sd-06)
+  - [Scene Investigation (SD-07)](#scene-investigation-sd-07)
+  - [Personal Journal Entry (SD-08)](#personal-journal-entry-sd-08)
+  - [Deduction Board Snapshot (SD-09)](#deduction-board-snapshot-sd-09)
+  - [Send Team Message (SD-10)](#send-team-message-sd-10)
+  - [Submit Final Verdict (SD-11)](#submit-final-verdict-sd-11)
+  - [Confirm Final Verdict (SD-12)](#confirm-final-verdict-sd-12)
+  - [Evaluation and Result Display (SD-13)](#evaluation-and-result-display-sd-13)
+- [Activities](#activities)
+  - [Authentication (AD-01)](#authentication-ad-01)
+  - [Team Lifecycle (AD-02)](#team-lifecycle-ad-02)
+  - [Investigation Lifecycle (AD-03)](#investigation-lifecycle-ad-03)
+  - [Final Verdict Lifecycle (AD-04)](#final-verdict-lifecycle-ad-04)
+- [State Machines](#state-machines)
+  - [Final Verdict Lifecycle (SM-01)](#final-verdict-lifecycle-sm-01)
+  - [Invitation Lifecycle (SM-02)](#invitation-lifecycle-sm-02)
+  - [Team Membership Lifecycle (SM-03)](#team-membership-lifecycle-sm-03)
+- [Components](#components)
+  - [System Components (CO-01)](#system-components-co-01)
+- [Packages](#packages)
+  - [Application Packages (PK-01)](#application-packages-pk-01)
+- [Deployment](#deployment)
+  - [Runtime Environment (DP-01)](#runtime-environment-dp-01)
 
 ---
 
-## 2. Use Case Diagrams
+## Use Cases
 
-### 2.1 Main system use cases (UC-01)
+### Overview (UC-01)
 
-This diagram identifies the external actors and the principal services provided by the system. Guests can access public information and authentication pages. Private investigation features require an authenticated member.
-
+Shows how the four roles — Guest, Member, Team Leader, and Team Member — connect to shared and role-specific features.
+To compare access, follow each role's lines to its ovals. For example, both the Team Leader and the Team Member are registered members, so they share the common member capabilities.
 
 ```mermaid
 flowchart LR
@@ -47,14 +72,17 @@ flowchart LR
     subgraph TSS["THE SECRET SOCIETY"]
       PublicPage([View landing page<br/>and public cases])
       SignIn([Sign in])
-      Profile([View profile])
+      Profile([View and edit<br/>profile])
       Dashboard([View dashboard])
       Archive([Browse case archive])
       TeamCreate([Create private team])
       Invite([Generate invitation code])
       Join([Join team with<br/>invitation code])
+      TeamProgress([View team<br/>investigation progress])
       Role([Select case<br/>investigation role])
+      Tasks([View role field tasks])
       Investigate([Perform investigation tasks])
+      Share([Share finding<br/>with team])
       Journal([Manage personal journal])
       Message([Send and view<br/>team messages])
       Verdict([Submit and confirm<br/>final verdict])
@@ -71,33 +99,150 @@ flowchart LR
     Member --> Journal
     Leader --> TeamCreate
     Leader --> Invite
+    Leader --> TeamProgress
     Leader --> Message
     TeamMember --> Role
+    TeamMember --> Tasks
     TeamMember --> Investigate
+    TeamMember --> Share
     TeamMember --> Message
     TeamMember --> Verdict
     TeamMember --> Result
     Leader -.->|is a registered member| Member
     TeamMember -.->|is a registered member| Member
-
 ```
 
-### 2.2 Role-specific investigation use cases (UC-02)
+### Guest (UC-02)
 
-The four investigation roles represent responsibilities selected separately for each case. The role assignment determines the member's principal investigation tasks.
+A guest can access the landing page, public introductions to released cases, and the sign-in/registration pages without signing in.
+Only the title and introductory description of a case are shown to a guest; the canonical solution and role-restricted evidence are not displayed in this view.
 
+```mermaid
+flowchart TB
+    Guest([Guest])
+
+    subgraph Public["Public Access"]
+      Landing([View landing page])
+      Guidance([Read game guidance])
+      Cases([View case list])
+      AuthPages([Access sign-in<br/>and registration])
+    end
+
+    Guest --> Landing
+    Guest --> Guidance
+    Guest --> Cases
+    Guest --> AuthPages
+```
+
+### Registered Member (UC-03)
+
+After authenticating, a member has access to the personal dashboard, case archive, profile, and personal journal, and can participate in teams.
+The dashboard shows only the teams and cases associated with the member's account. Personal journal entries are not automatically shared with the team.
+
+```mermaid
+flowchart TB
+    Member([Registered Member])
+
+    subgraph MemberArea["Member Area"]
+      SignIn([Sign in with code<br/>or Google])
+      SignOut([Sign out])
+      ProfileView([View profile])
+      ProfileEdit([Edit profile])
+      Dashboard([Personal dashboard])
+      Archive([Case archive])
+      Chapters([Read case chapters])
+      Journal([Personal journal])
+      Results([View past<br/>case results])
+      Join([Join a team])
+    end
+
+    Member --> SignIn
+    Member --> SignOut
+    Member --> ProfileView
+    Member --> ProfileEdit
+    Member --> Dashboard
+    Member --> Archive
+    Member --> Chapters
+    Member --> Journal
+    Member --> Results
+    Member --> Join
+```
+
+### Team Leader (UC-04)
+
+A team leader creates a private team, generates an invitation code, and selects the case that the team will investigate.
+The invitation code is shown to the leader as plain text only once. The leader can view the current members of the team and the team's overall progress.
+
+```mermaid
+flowchart TB
+    Leader([Team Leader])
+
+    subgraph LeaderArea["Team Management"]
+      Create([Create private team])
+      Generate([Generate invitation code])
+      Members([View team members])
+      SelectCase([Select case for team])
+      Progress([View team progress])
+      SendMsg([Send team message])
+    end
+
+    Leader --> Create
+    Leader --> Generate
+    Leader --> Members
+    Leader --> SelectCase
+    Leader --> Progress
+    Leader --> SendMsg
+```
+
+### Team Member (UC-05)
+
+A team member joins the team using an invitation code, selects an investigation role for the case, and performs the role's field tasks.
+Findings can be shared with other team members. The final verdict becomes final only after every current team member has confirmed it.
+
+```mermaid
+flowchart TB
+    TeamMember([Team Member])
+
+    subgraph Investigation["Team Investigation"]
+      Join([Join with invitation code])
+      SelectRole([Select case role])
+      ViewTasks([View role field tasks])
+      DoTask([Perform task])
+      Share([Share finding])
+      Message([Send team message])
+      Verdict([Submit final verdict])
+      Confirm([Confirm final verdict])
+      Result([View result])
+    end
+
+    TeamMember --> Join
+    TeamMember --> SelectRole
+    TeamMember --> ViewTasks
+    TeamMember --> DoTask
+    TeamMember --> Share
+    TeamMember --> Message
+    TeamMember --> Verdict
+    TeamMember --> Confirm
+    TeamMember --> Result
+```
+
+### Investigation Roles (UC-06)
+
+The four roles Investigator, Analyst, Archivist, and Strategist are selected separately for each case and carry distinct responsibilities.
+A member's role is independent of their roles in other cases. For example, the same member can be Analyst on one case and Archivist on another.
 
 ```mermaid
 flowchart TB
     Member([Team Member])
 
-    subgraph Investigation["Case Investigation"]
-      SelectRole([Select investigation role])
-      Investigator([Examine persons of interest<br/>and interview suspects])
+    subgraph Roles["Investigation Roles"]
+      SelectRole([Select case role])
+      Investigator([Interview suspects<br/>and examine motives])
       Analyst([Inspect crime scene<br/>and evidence archive])
-      Archivist([Read historical documents<br/>and press records])
+      Archivist([Read documents<br/>and press records])
       Strategist([Review timeline<br/>and organize deductions])
-      Board([Save personal<br/>deduction-board snapshot])
+      Board([Save personal<br/>deduction board])
+      Tasks([View and complete<br/>role tasks])
     end
 
     Member --> SelectRole
@@ -105,41 +250,21 @@ flowchart TB
     SelectRole --> Analyst
     SelectRole --> Archivist
     SelectRole --> Strategist
+    Investigator --> Tasks
+    Analyst --> Tasks
+    Archivist --> Tasks
+    Strategist --> Tasks
     Strategist --> Board
-
-```
-
-### 2.3 Team management use cases (UC-03)
-
-A team leader creates a private team and shares an invitation code. A member can join only when the invitation is valid and the team has available capacity.
-
-
-```mermaid
-flowchart TD
-    Leader([Team Leader])
-    Member([Registered Member])
-    Create([Create private team])
-    Code([Generate invitation code])
-    Join([Submit invitation code])
-    Validate{Code valid and<br/>team has capacity?}
-    Add([Create team membership])
-    Reject([Reject join request])
-
-    Leader --> Create --> Code
-    Member --> Join --> Validate
-    Validate -- Yes --> Add
-    Validate -- No --> Reject
-
 ```
 
 ---
 
-## 3. Class Diagrams
+## Classes
 
-### 3.1 Core domain model (CD-01)
+### Domain Model (CD-01)
 
-The core domain model describes users, teams, cases, memberships, and case-specific role assignments. A user may belong to multiple teams, and a team may participate in multiple cases. A role assignment connects a member to a particular case.
-
+Shows users, teams, cases, membership, and role assignments. Each team may participate in multiple cases, and each member has a separate role per case.
+Role-specific tasks are defined in the FieldTask class, and each member's completion state for a task is stored in TaskProgress.
 
 ```mermaid
 classDiagram
@@ -200,21 +325,40 @@ class CaseRoleAssignment {
   +String role
 }
 
+class FieldTask {
+  +String id
+  +String caseId
+  +String role
+  +String title
+  +String description
+}
+
+class TaskProgress {
+  +String id
+  +String taskId
+  +String userId
+  +String caseId
+  +Boolean completed
+  +DateTime updatedAt
+}
+
 User "1" --> "0..*" TeamMembership : joins
 Team "1" --> "1..*" TeamMembership : has members
 Team "1" --> "0..*" TeamInvitation : issues
-Team "1" --> "0..*" TeamCase : participates
+Team "1" --> "0..*" TeamCase : participates in
 Case "1" --> "0..*" TeamCase : selected by
 Case "1" --> "1..*" CaseChapter : contains
 User "1" --> "0..*" CaseRoleAssignment : receives
 Case "1" --> "0..*" CaseRoleAssignment : defines roles for
-
+Case "1" --> "0..*" FieldTask : defines tasks
+FieldTask "1" --> "0..*" TaskProgress : tracked by
+User "1" --> "0..*" TaskProgress : completes
 ```
 
-### 3.2 Investigation content and records (CD-02)
+### Case Content (CD-02)
 
-A case contains suspects, evidence, documents, scene hotspots, and timeline events. Members create investigation records within the context of a case. Personal records remain associated with their owner.
-
+A case contains suspects, evidence, documents, interactive scene hotspots, and timeline events.
+Each suspect has predefined questions, and each question maps to a fixed response and, when needed, a required supporting evidence. Responses are read from case content; no AI-driven generation is used.
 
 ```mermaid
 classDiagram
@@ -244,18 +388,12 @@ class InterviewResponse {
   +String responseText
 }
 
-class InterviewRecord {
-  +String id
-  +String userId
-  +String caseId
-  +DateTime createdAt
-}
-
 class Evidence {
   +String id
   +String caseId
   +String title
   +String description
+  +String tags
 }
 
 class CaseDocument {
@@ -263,19 +401,15 @@ class CaseDocument {
   +String caseId
   +String title
   +String documentType
+  +String body
 }
 
 class SceneHotspot {
   +String id
   +String caseId
   +String observation
-}
-
-class SceneDiscovery {
-  +String id
-  +String userId
-  +String hotspotId
-  +Boolean discovered
+  +Float x
+  +Float y
 }
 
 class TimelineEvent {
@@ -283,26 +417,68 @@ class TimelineEvent {
   +String caseId
   +DateTime eventTime
   +String description
+  +String category
 }
 
 Case "1" --> "0..*" Suspect : includes
 Suspect "1" --> "0..*" InterviewQuestion : has
 InterviewQuestion "1" --> "1" InterviewResponse : maps to
-InterviewRecord "1" --> "0..*" InterviewQuestion : records
-Case "1" --> "0..*" InterviewRecord : has records
 Case "1" --> "0..*" Evidence : contains
 Case "1" --> "0..*" CaseDocument : contains
 Case "1" --> "0..*" SceneHotspot : defines
-User "1" --> "0..*" SceneDiscovery : records
-SceneHotspot "1" --> "0..*" SceneDiscovery : discovery state
 Case "1" --> "0..*" TimelineEvent : contains
-
 ```
 
-### 3.3 Collaboration and final verdict (CD-03)
+### Investigation Records (CD-03)
 
-The team submits a verdict containing a conclusion, written reasoning, and supporting evidence. Each current team member records a confirmation. The result is finalized only after all required confirmations are complete.
+Records produced by members are stored in the context of a case. Interview records, hotspot discoveries, and personal journal entries each have a defined owner.
+Personal journal entries are not automatically shared with the team. Interview records are associated with the case, the suspect, and the producing member.
 
+```mermaid
+classDiagram
+
+class Case {
+  +String id
+}
+
+class User {
+  +String id
+}
+
+class InterviewRecord {
+  +String id
+  +String userId
+  +String caseId
+  +String suspectId
+  +DateTime createdAt
+}
+
+class SceneDiscovery {
+  +String id
+  +String userId
+  +String hotspotId
+  +Boolean discovered
+  +DateTime observedAt
+}
+
+class JournalEntry {
+  +String id
+  +String userId
+  +String body
+  +DateTime updatedAt
+}
+
+Case "1" --> "0..*" InterviewRecord : interview records
+User "1" --> "0..*" InterviewRecord : produces
+Case "1" --> "0..*" SceneDiscovery : scene discoveries
+User "1" --> "0..*" SceneDiscovery : records
+User "1" --> "0..*" JournalEntry : owns
+```
+
+### Collaboration and Final Verdict (CD-04)
+
+Shows team messages, deduction boards, final verdicts, and their confirmations. Each deduction board belongs to one member and one case and contains cards and visual connections.
+A final verdict becomes final only after every current team member has confirmed it. If the verdict is edited, previous confirmations are invalidated and the confirmation process is repeated.
 
 ```mermaid
 classDiagram
@@ -327,19 +503,28 @@ class TeamMessage {
   +DateTime createdAt
 }
 
-class JournalEntry {
-  +String id
-  +String userId
-  +String body
-  +DateTime updatedAt
-}
-
 class BoardSnapshot {
   +String id
   +String userId
   +String caseId
   +Json boardState
   +DateTime savedAt
+}
+
+class BoardCard {
+  +String id
+  +String snapshotId
+  +String kind
+  +String content
+  +Float x
+  +Float y
+}
+
+class BoardConnection {
+  +String id
+  +String snapshotId
+  +String fromCardId
+  +String toCardId
 }
 
 class FinalSubmission {
@@ -365,23 +550,25 @@ class SubmissionConfirmation {
   +DateTime confirmedAt
 }
 
-Team "1" --> "0..*" TeamMessage : stores
-User "1" --> "0..*" TeamMessage : sends
-User "1" --> "0..*" JournalEntry : owns
+Team "1" --> "0..*" TeamMessage : stores messages
+User "1" --> "0..*" TeamMessage : sender
 User "1" --> "0..*" BoardSnapshot : owns
-Case "1" --> "0..*" BoardSnapshot : has
+Case "1" --> "0..*" BoardSnapshot : case boards
+BoardSnapshot "1" --> "0..*" BoardCard : contains cards
+BoardSnapshot "1" --> "0..*" BoardConnection : contains connections
+BoardCard "1" --> "0..*" BoardConnection : source
+BoardCard "1" --> "0..*" BoardConnection : target
 Team "1" --> "0..*" FinalSubmission : submits
 Case "1" --> "0..*" FinalSubmission : evaluated in
 FinalSubmission "1" --> "1..*" SubmissionEvidence : cites
 FinalSubmission "1" --> "0..*" SubmissionConfirmation : requires
-User "1" --> "0..*" SubmissionConfirmation : records
-
+User "1" --> "0..*" SubmissionConfirmation : confirms
 ```
 
-### 3.4 Authentication model (CD-04)
+### Authentication (CD-05)
 
-Authentication supports email one-time-code verification and an optional Google OAuth provider. A session is created only after successful authentication.
-
+Email one-time-code sign-in and Google sign-in are supported. Each user account can be linked to one or more identity providers.
+The one-time code is stored as a hash, has an expiry time and an attempt limit, and is invalidated after use.
 
 ```mermaid
 classDiagram
@@ -392,106 +579,221 @@ class User {
   +String displayName
 }
 
+class Account {
+  +String id
+  +String userId
+  +String provider
+  +String providerAccountId
+}
+
 class Session {
   +String id
   +String userId
   +DateTime expiresAt
 }
 
-User "1" --> "0..*" Session : has
+class Verification {
+  +String id
+  +String email
+  +String codeHash
+  +DateTime expiresAt
+  +Int attempts
+  +Boolean consumed
+}
 
+User "1" --> "0..*" Account : linked to
+User "1" --> "0..*" Session : has sessions
+User "1" --> "0..*" Verification : requests code
+```
+
+### Storage (CD-06)
+
+The Repository interface defines read and write operations; the PrismaRepository implementation performs them through Prisma on PostgreSQL.
+Database access is performed only through the Prisma layer, and UI components do not interact with the database directly.
+
+```mermaid
+classDiagram
+
+class Repository {
+  <<interface>>
+  +findById(id)
+  +save(entity)
+  +delete(id)
+}
+
+class PrismaRepository {
+  +prismaClient
+  +findById(id)
+  +save(entity)
+  +delete(id)
+}
+
+class PrismaClient {
+  +user
+  +team
+  +case
+  +submission
+}
+
+Repository <|.. PrismaRepository : implements
+PrismaRepository --> PrismaClient : uses
+```
+
+### API Data (CD-07)
+
+Public responses return only non-sensitive data such as the case title and introductory description.
+Private responses include more detail after a valid session and team membership check. The canonical case solution is never included in public responses or client-side bundles.
+
+```mermaid
+classDiagram
+
+class PublicCaseView {
+  +String id
+  +String title
+  +String description
+  +String publicationStatus
+}
+
+class MemberCaseView {
+  +String id
+  +String title
+  +String description
+  +String publicationStatus
+  +Chapter[] chapters
+  +RoleAssignment role
+}
+
+class AuthError {
+  +String code
+  +String message
+}
+
+PublicCaseView <|-- MemberCaseView : extends
 ```
 
 ---
 
-## 4. Sequence Diagrams
+## Message Sequences
 
-### 4.1 Email one-time-code authentication (SD-01)
+### Sign-in with One-Time Code (SD-01)
 
-This sequence shows how a guest authenticates by requesting a one-time code, receiving it by email, and exchanging it for a session.
-
+The user enters an email address; the system stores the one-time code and sends it through Resend.
+If the code is valid, a session is created and the code is consumed. If the code is invalid or expired, the attempt counter is incremented and an error message is returned.
 
 ```mermaid
 sequenceDiagram
     actor User
     participant Browser
     participant Web
-    participant Auth
-    participant Mail
+    participant Mail as Resend
     participant DB
 
-    User->>Browser: Enter email address
-    Browser->>Web: POST /auth/otp
-    Web->>Auth: requestOtp(email)
-    Auth->>DB: lookup user by email
-    DB-->>Auth: user record or null
-    Auth->>Auth: generate one-time code
-    Auth->>Mail: sendCode(email, code)
-    Mail-->>User: Email containing code
-    User->>Browser: Enter received code
-    Browser->>Web: POST /auth/verify
-    Web->>Auth: verifyOtp(email, code)
-    Auth->>Auth: validate code and expiry
+    User->>Browser: Enter email
+    Browser->>Web: POST /api/email/request-code
+    Web->>DB: Insert Verification<br/>codeHash, expiresAt, attempts=0
+    Web->>Mail: Send code by email
+    Mail-->>User: Email with code
+    User->>Browser: Enter code
+    Browser->>Web: POST /api/email/verify-code
+    Web->>DB: Lookup Verification
+    Web->>Web: Check code, expiry, attempts
     alt code valid
-        Auth->>DB: create session record
-        DB-->>Auth: session
-        Auth-->>Web: session cookie
-        Web-->>Browser: redirect to /dashboard
+        Web->>DB: Set consumed=true
+        Web->>DB: Insert Session
+        Web-->>Browser: Redirect to dashboard
     else code invalid or expired
-        Auth-->>Web: error response
-        Web-->>Browser: show error message
+        Web->>DB: Increment attempts
+        Web-->>Browser: Show error message
     end
-
 ```
 
-### 4.2 Team creation and invitation (SD-02)
+### Sign-in with Google (SD-02)
 
-A team leader creates a private team and generates an invitation code. Another member redeems the code to join.
+The user signs in with Google, and the system accepts only an identity whose email has been verified by the provider.
+On success, an account linked to the Google provider is created or found and a session is created. If the identity is invalid or the email is unverified, the sign-in is rejected.
 
+```mermaid
+sequenceDiagram
+    actor User
+    participant Browser
+    participant Web
+    participant Google as Google OAuth
+    participant DB
+
+    User->>Browser: Click sign in with Google
+    Browser->>Web: GET /api/auth/signin/google
+    Web-->>Browser: Redirect to Google
+    Browser->>Google: Request authorization
+    Google-->>Browser: Return with code
+    Browser->>Web: GET /api/auth/callback/google
+    Web->>Google: Exchange code for token
+    Google-->>Web: User profile
+    Web->>Web: Check email_verified
+    alt email verified
+        Web->>DB: Insert or find Account
+        Web->>DB: Insert Session
+        Web-->>Browser: Session and redirect
+    else email not verified
+        Web-->>Browser: Reject sign-in
+    end
+```
+
+### Team Creation and Invitation (SD-03)
+
+A member creates a private team, and the system records the creator as the team leader. An invitation code is then generated and its hash is stored in the database.
+The raw code is shown to the leader only once. The leader shares it with prospective members.
 
 ```mermaid
 sequenceDiagram
     actor Leader
+    participant Browser
+    participant Web
+    participant DB
+
+    Leader->>Browser: Create team
+    Browser->>Web: POST /api/teams
+    Web->>DB: Insert Team
+    Web->>DB: Insert TeamMembership (leader)
+    Web-->>Browser: Team created
+
+    Leader->>Browser: Generate invitation code
+    Browser->>Web: POST /api/teams/{id}/invitations
+    Web->>Web: Generate code and hash
+    Web->>DB: Insert TeamInvitation
+    DB-->>Web: Code stored
+    Web-->>Browser: Show raw code to leader
+    Leader-->>Leader: Share code with members
+```
+
+### Joining a Team (SD-04)
+
+A member enters an invitation code, and the system validates the code, expiry, and team capacity.
+If all conditions hold, a membership is created and the code is marked as used. Otherwise, the request is rejected.
+
+```mermaid
+sequenceDiagram
     actor Member
     participant Browser
     participant Web
     participant DB
 
-    Leader->>Browser: Create team (name)
-    Browser->>Web: POST /teams
-    Web->>DB: insert Team
-    DB-->>Web: team id
-    Web->>DB: insert TeamMembership (leader)
-    DB-->>Web: membership
-    Web-->>Browser: team created
-
-    Leader->>Browser: Generate invitation code
-    Browser->>Web: POST /teams/invitations
-    Web->>Web: generate code and hash
-    Web->>DB: insert TeamInvitation
-    DB-->>Web: invitation
-    Web-->>Browser: return plain code to leader
-    Leader-->>Member: share code
-
     Member->>Browser: Enter invitation code
-    Browser->>Web: POST /teams/join
-    Web->>DB: lookup invitation by code hash
-    DB-->>Web: invitation record
-    alt invitation valid and team has capacity
-        Web->>DB: insert TeamMembership (member)
-        DB-->>Web: membership
-        Web->>DB: mark invitation used
-        Web-->>Browser: join success
+    Browser->>Web: POST /api/teams/join
+    Web->>DB: Lookup TeamInvitation by codeHash
+    DB-->>Web: Invitation record
+    alt code valid and capacity available
+        Web->>DB: Insert TeamMembership
+        Web->>DB: Mark invitation used
+        Web-->>Browser: Join succeeded
     else invalid, expired, or full
-        Web-->>Browser: rejection message
+        Web-->>Browser: Rejection message
     end
-
 ```
 
-### 4.3 Role selection and investigation (SD-03)
+### Role Selection (SD-05)
 
-A team member selects a case-specific investigation role, then performs role-appropriate investigation actions.
-
+A member selects their investigation role for the case, and the system stores the role assignment.
+The allowed roles are Investigator, Analyst, Archivist, and Strategist. Field tasks for the role are shown after selection.
 
 ```mermaid
 sequenceDiagram
@@ -501,186 +803,381 @@ sequenceDiagram
     participant DB
 
     Member->>Browser: Open case page
-    Browser->>Web: GET /cases/{id}
-    Web->>DB: fetch case, chapters, roles
-    DB-->>Web: case data
-    Web-->>Browser: render case view
+    Browser->>Web: GET /api/teams/{teamId}/cases/{caseId}
+    Web->>DB: Read case, chapters, role assignment
+    DB-->>Web: Data
+    Web-->>Browser: Render case page
 
     Member->>Browser: Choose role
-    Browser->>Web: POST /cases/role
-    Web->>DB: upsert CaseRoleAssignment
-    DB-->>Web: assignment
-    Web-->>Browser: confirm role
-
-    Member->>Browser: Perform investigation action
-    Browser->>Web: POST /cases/action
-    Web->>DB: persist record
-    DB-->>Web: saved
-    Web-->>Browser: render updated view
-
+    Browser->>Web: POST /api/teams/{teamId}/role
+    Web->>DB: Insert or update CaseRoleAssignment
+    DB-->>Web: Assignment stored
+    Web-->>Browser: Show role tasks
 ```
 
-### 4.4 Final verdict submission and confirmation (SD-04)
+### Suspect Interrogation (SD-06)
 
-The team submits a collective verdict. Each current team member must confirm before the server evaluates the canonical solution.
+An Investigator selects a question from the suspect's question list, and the system returns the case's fixed response.
+An interview record is saved for the member and case. Gated questions are enabled only when the required evidence is available.
 
+```mermaid
+sequenceDiagram
+    actor Investigator
+    participant Browser
+    participant Web
+    participant DB
+
+    Investigator->>Browser: Open interrogation room
+    Browser->>Web: GET /api/interrogation/{caseId}
+    Web->>DB: Read suspects and questions
+    DB-->>Web: Data
+    Web-->>Browser: Show question list
+
+    Investigator->>Browser: Select question
+    Browser->>Web: POST /api/interrogation/{caseId}/ask
+    Web->>DB: Read InterviewResponse
+    Web->>DB: Insert InterviewRecord
+    DB-->>Web: Stored
+    Web-->>Browser: Show fixed response
+```
+
+### Scene Investigation (SD-07)
+
+An Analyst clicks on an interactive hotspot in the scene, and the corresponding observation is displayed.
+The discovery state of the hotspot is saved for the member and case. On a later visit, discovered hotspots can be recognized.
+
+```mermaid
+sequenceDiagram
+    actor Analyst
+    participant Browser
+    participant Web
+    participant DB
+
+    Analyst->>Browser: Open crime scene
+    Browser->>Web: GET /api/scene/{caseId}
+    Web->>DB: Read SceneHotspot and discoveries
+    DB-->>Web: Data
+    Web-->>Browser: Render scene image
+
+    Analyst->>Browser: Select hotspot
+    Browser->>Web: POST /api/scene/{caseId}/discover
+    Web->>DB: Insert or update SceneDiscovery
+    DB-->>Web: Stored
+    Web-->>Browser: Show observation
+```
+
+### Personal Journal Entry (SD-08)
+
+A member creates, edits, or deletes their own journal entries. The entry belongs only to that member's account.
+Personal journal entries are not automatically shared with the team. Sharing findings with the team is done through team messages.
 
 ```mermaid
 sequenceDiagram
     actor Member
-    participant Server
+    participant Browser
     participant Web
     participant DB
 
-    Member->>Web: Submit verdict
-    Web->>DB: insert FinalSubmission
-    Web->>DB: insert SubmissionEvidence rows
-    DB-->>Web: submission id
-    Web->>DB: create pending confirmations
-    Web-->>Member: verdict pending confirmation
+    Member->>Browser: Create entry
+    Browser->>Web: POST /api/journal
+    Web->>DB: Insert JournalEntry
+    DB-->>Web: Stored
+    Web-->>Browser: Show entry
 
-    loop each team member
-        Member->>Web: Confirm or reject verdict
-        Web->>DB: update confirmation decision
-        DB-->>Web: updated confirmation
-    end
+    Member->>Browser: Edit entry
+    Browser->>Web: PATCH /api/journal/{id}
+    Web->>DB: Update JournalEntry
+    DB-->>Web: Stored
+    Web-->>Browser: Show updated entry
 
-    Web->>DB: check all confirmations
-    DB-->>Web: all confirmed?
-    alt all confirmed
-        Web->>Server: evaluate canonical solution
-        Server-->>Web: result
-        Web->>DB: mark submission finalized
-        Web-->>Member: show result and letter
-    else any rejection or pending
-        Web->>DB: mark submission draft
-        Web-->>Member: return to editing
-    end
+    Member->>Browser: Delete entry
+    Browser->>Web: DELETE /api/journal/{id}
+    Web->>DB: Delete JournalEntry
+    DB-->>Web: Deleted
+    Web-->>Browser: Confirm deletion
+```
 
+### Deduction Board Snapshot (SD-09)
+
+A Strategist saves the board's cards and connections. The system updates only the same member's board for the same case.
+Each member's board is independent, and live synchronization between members is not provided in Version 1.0.
+
+```mermaid
+sequenceDiagram
+    actor Strategist
+    participant Browser
+    participant Web
+    participant DB
+
+    Strategist->>Browser: Open deduction board
+    Browser->>Web: GET /api/board/{caseId}
+    Web->>DB: Read member's BoardSnapshot
+    DB-->>Web: Data
+    Web-->>Browser: Render board
+
+    Strategist->>Browser: Move card or create connection
+    Browser->>Web: POST /api/board/{caseId}
+    Web->>DB: Insert or update BoardSnapshot, BoardCard, BoardConnection
+    DB-->>Web: Stored
+    Web-->>Browser: Save confirmed
+```
+
+### Send Team Message (SD-10)
+
+A member sends a text message, and the system stores the message with the team ID and sender.
+Messages are retrievable by all authorized team members. Live delivery and instant notifications are not guaranteed in Version 1.0.
+
+```mermaid
+sequenceDiagram
+    actor Member
+    participant Browser
+    participant Web
+    participant DB
+
+    Member->>Browser: Compose message
+    Browser->>Web: POST /api/teams/{teamId}/messages
+    Web->>DB: Insert TeamMessage
+    DB-->>Web: Stored
+    Web-->>Browser: Show message in list
+
+    Member->>Browser: Reload messages
+    Browser->>Web: GET /api/teams/{teamId}/messages
+    Web->>DB: Read team messages
+    DB-->>Web: Message list
+    Web-->>Browser: Show new messages
+```
+
+### Submit Final Verdict (SD-11)
+
+The team submits a final verdict that includes the selected suspect, written reasoning, and supporting evidence.
+On submission, a pending confirmation record is created for each current team member.
+
+```mermaid
+sequenceDiagram
+    actor Member
+    participant Browser
+    participant Web
+    participant DB
+
+    Member->>Browser: Complete verdict form
+    Browser->>Web: POST /api/teams/{teamId}/submission
+    Web->>Web: Validate required fields
+    Web->>DB: Insert FinalSubmission (status=submitted)
+    Web->>DB: Insert SubmissionEvidence
+    Web->>DB: Insert SubmissionConfirmation for each current member
+    DB-->>Web: Verdict stored
+    Web-->>Browser: Show verdict awaiting confirmation
+```
+
+### Confirm Final Verdict (SD-12)
+
+Each current team member confirms or rejects the verdict. The system stores the confirmation state for each member.
+The result is not shown to the team while any confirmation is outstanding. If the verdict is edited, previous confirmations are invalidated.
+
+```mermaid
+sequenceDiagram
+    actor Member
+    participant Browser
+    participant Web
+    participant DB
+
+    Member->>Browser: View final verdict
+    Browser->>Web: GET /api/teams/{teamId}/submission
+    Web->>DB: Read verdict and confirmations
+    DB-->>Web: Data
+    Web-->>Browser: Show verdict
+
+    Member->>Browser: Confirm or reject
+    Browser->>Web: POST /api/teams/{teamId}/submission/confirm
+    Web->>DB: Update SubmissionConfirmation
+    DB-->>Web: Stored
+    Web->>DB: Check all confirmations
+    DB-->>Web: Final state
+    Web-->>Browser: Show confirmation state
+
+    Member->>Browser: Edit verdict
+    Browser->>Web: PATCH /api/teams/{teamId}/submission
+    Web->>DB: Invalidate previous confirmations
+    Web->>DB: Insert new pending confirmations
+    DB-->>Web: Confirmations reset
+    Web-->>Browser: Re-confirmation required
+```
+
+### Evaluation and Result Display (SD-13)
+
+After all confirmations complete, the system compares the verdict against the case's canonical solution on the server.
+The result and the Inspector's letter are shown only after finalization. The canonical solution is never exposed through public responses or the client bundle.
+
+```mermaid
+sequenceDiagram
+    actor Member
+    participant Browser
+    participant Web
+    participant Server
+    participant DB
+
+    Member->>Browser: Request to view result
+    Browser->>Web: GET /api/teams/{teamId}/submission/result
+    Web->>DB: Check all confirmations
+    DB-->>Web: All confirmed
+    Web->>Server: Evaluate verdict against canonical solution
+    Server-->>Web: Evaluation result
+    Web->>DB: Update FinalSubmission status=finalized
+    Web-->>Browser: Show result and Inspector letter
 ```
 
 ---
 
-## 5. Activity Diagrams
+## Activities
 
-### 5.1 Member investigation workflow (AD-01)
+### Authentication (AD-01)
 
-The overall workflow a member follows when investigating a case with a team.
-
+The user enters an email address and the system sends a one-time code. The code must be valid, unexpired, and unconsumed.
+If the code is valid, a session is created. Otherwise, the user can request a new code.
 
 ```mermaid
 flowchart TD
-    Start([Start]) --> Auth{Authenticated?}
-    Auth -- No --> SignIn[Sign in with<br/>email OTP or Google]
-    SignIn --> Auth
-    Auth -- Yes --> Archive[Browse case archive]
-    Archive --> ChooseCase[Select a case]
-    ChooseCase --> JoinTeam{Already in a team<br/>for this case?}
-    JoinTeam -- No --> JoinOrCreate[Join team via code<br/>or create team]
-    JoinOrCreate --> JoinTeam
-    JoinTeam -- Yes --> SelectRole[Select<br/>investigation role]
-    SelectRole --> Investigate[Perform<br/>investigation tasks]
-    Investigate --> Record[Record findings:<br/>interviews, scenes,<br/>journal, board]
-    Record --> More{More<br/>investigation?}
-    More -- Yes --> Investigate
-    More -- No --> Ready{Team ready to<br/>submit verdict?}
-    Ready -- No --> Investigate
+    Start([Start]) --> Email[Enter email]
+    Email --> Send[Send one-time code]
+    Send --> Enter[Enter code]
+    Enter --> Validate{Code valid?}
+    Validate -- No --> Error[Show error]
+    Error --> Retry{Retry?}
+    Retry -- Yes --> Enter
+    Retry -- No --> End([End])
+    Validate -- Yes --> Session[Create session]
+    Session --> End
+```
+
+### Team Lifecycle (AD-02)
+
+A leader creates the team and generates an invitation code. A new member joins the team using the code, when capacity is available.
+If the code is invalid or the team is full, the join request is rejected. The leader selects the case that the team will investigate.
+
+```mermaid
+flowchart TD
+    Start([Start]) --> Create[Create private team]
+    Create --> SetLeader[Record leader]
+    SetLeader --> Generate[Generate invitation code]
+    Generate --> Share[Share code with members]
+    Share --> Join[Request to join]
+    Join --> Check{Code valid and<br/>capacity available?}
+    Check -- No --> Reject[Reject request]
+    Reject --> End([End])
+    Check -- Yes --> Add[Add member]
+    Add --> SelectCase[Leader selects case]
+    SelectCase --> End
+```
+
+### Investigation Lifecycle (AD-03)
+
+After selecting a role, a team member performs the role's field tasks and records findings.
+Findings can be shared with the team. After enough findings are collected, the team is ready to submit the final verdict.
+
+```mermaid
+flowchart TD
+    Start([Start]) --> SelectRole[Select case role]
+    SelectRole --> ViewTasks[View role tasks]
+    ViewTasks --> DoTask[Perform task]
+    DoTask --> Record[Record finding]
+    Record --> Share{Share with team?}
+    Share -- Yes --> Send[Send to team]
+    Share -- No --> More{More work?}
+    Send --> More
+    More -- Yes --> DoTask
+    More -- No --> Ready{Ready for<br/>final verdict?}
+    Ready -- No --> DoTask
     Ready -- Yes --> Submit[Submit final verdict]
-    Submit --> Confirm[All members confirm]
-    Confirm --> Evaluate[Server evaluates<br/>solution]
-    Evaluate --> Result[View result and<br/>Inspector letter]
-    Result --> End([End])
-
+    Submit --> End([End])
 ```
 
-### 5.2 Final verdict process (AD-02)
+### Final Verdict Lifecycle (AD-04)
 
-The detailed flow of reaching a collective verdict.
-
+The team submits a verdict, and every current member must confirm it.
+If the verdict is rejected or edited, the confirmation process is repeated. After all confirmations complete, the server evaluates the verdict and shows the result.
 
 ```mermaid
 flowchart TD
-    Start([Start]) --> Draft[Draft verdict:<br/>conclusion, reasoning,<br/>evidence]
+    Start([Start]) --> Draft[Complete verdict form]
     Draft --> Submit[Submit verdict]
-    Submit --> Notify[Notify all current<br/>team members]
-    Notify --> Confirm{Each member<br/>confirms?}
-    Confirm -- Reject --> Draft
-    Confirm -- Pending --> Wait[Wait for remaining<br/>confirmations]
-    Wait --> Confirm
-    Confirm -- All confirmed --> Evaluate[Evaluate against<br/>canonical solution]
-    Evaluate --> Finalize[Finalize submission]
-    Finalize --> ShowResult[Show result and<br/>Inspector letter]
-    ShowResult --> End([End])
-
+    Submit --> CreateConf[Create pending confirmations]
+    CreateConf --> Wait[Wait for confirmations]
+    Wait --> Check{All confirmed?}
+    Check -- No --> Decision{Reject or edit?}
+    Decision -- Reject --> Draft
+    Decision -- Edit --> Invalidate[Invalidate confirmations]
+    Invalidate --> CreateConf
+    Decision -- Pending --> Wait
+    Check -- Yes --> Evaluate[Server-side evaluation]
+    Evaluate --> Finalize[Finalize verdict]
+    Finalize --> Show[Show result and Inspector letter]
+    Show --> End([End])
 ```
 
 ---
 
-## 6. State Diagrams
+## State Machines
 
-### 6.1 FinalSubmission lifecycle (SM-01)
+### Final Verdict Lifecycle (SM-01)
 
-The state machine of a final verdict submission.
-
+The verdict starts as a draft and moves to awaiting confirmations after submission.
+If all members confirm, the verdict becomes final. If it is rejected or edited, it returns to draft.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Draft
     Draft --> Submitted : submit verdict
-    Submitted --> AwaitingConfirmations : create pending confirmations
+    Submitted --> AwaitingConfirmations : create confirmations
     AwaitingConfirmations --> AwaitingConfirmations : partial confirmations
-    AwaitingConfirmations --> Confirmed : all members confirm
-    AwaitingConfirmations --> Draft : any member rejects
-    Confirmed --> Finalized : evaluate canonical solution
+    AwaitingConfirmations --> Confirmed : all confirmed
+    AwaitingConfirmations --> Draft : rejected or edited
+    Confirmed --> Finalized : server evaluation
     Finalized --> [*]
     Draft --> [*] : abandoned
-
 ```
 
-### 6.2 TeamInvitation lifecycle (SM-02)
+### Invitation Lifecycle (SM-02)
 
-The state machine of an invitation code.
-
+An invitation is active after generation. It becomes used when a member joins.
+If it reaches expiry or the leader revokes it, it becomes expired or revoked.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Active : generate code
-    Active --> Used : member joins with code
+    Active --> Used : member joins
     Active --> Expired : expiresAt reached
-    Active --> Revoked : leader revokes
+    Active --> Revoked : revoked by leader
     Used --> [*]
     Expired --> [*]
     Revoked --> [*]
-
 ```
 
-### 6.3 TeamMembership lifecycle (SM-03)
+### Team Membership Lifecycle (SM-03)
 
-The state machine of a team membership record.
-
+Membership becomes active on join or team creation.
+If a leader removes the member, the membership becomes inactive. A role change keeps membership active.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Active : join team or create team
-    Active --> Inactive : removed from team
+    [*] --> Active : join or create team
     Active --> Active : role change
+    Active --> Inactive : removed from team
     Inactive --> [*]
-
 ```
 
 ---
 
-## 7. Component Diagram
+## Components
 
-### 7.1 System components (COMP-01)
+### System Components (CO-01)
 
-The main software components and their dependencies.
-
+Shows the request path from the browser down to the server layers and the database.
+The UI interacts with API routes and server actions. The domain layer enforces business rules, and Prisma manages access to PostgreSQL. External Google and Resend services are used for authentication and email delivery.
 
 ```mermaid
 flowchart TB
-    subgraph Client["Client (Browser)"]
-        UI[React UI Components]
+    subgraph Client["Browser"]
+        UI[React UI]
         ClientAuth[Auth.js Client]
     end
 
@@ -693,8 +1190,8 @@ flowchart TB
     end
 
     subgraph External["External Services"]
-        Google[Google OAuth<br/>Provider]
-        Mail[Email Provider]
+        Google[Google OAuth]
+        Resend[Resend Email]
     end
 
     DB[(PostgreSQL)]
@@ -708,19 +1205,18 @@ flowchart TB
     Routes --> Auth
     Auth --> ORM
     Auth --> Google
-    Auth --> Mail
+    Auth --> Resend
     ORM --> DB
-
 ```
 
 ---
 
-## 8. Package Diagram
+## Packages
 
-### 8.1 Application package organization (PKG-01)
+### Application Packages (PK-01)
 
-The package structure of the Next.js application.
-
+The arrows indicate the direction of package dependencies. For example, the `components` package depends on `lib`.
+To find where a business rule is defined, start with the `lib/domain` package. Database access lives in the `lib/db` package.
 
 ```mermaid
 flowchart TB
@@ -754,17 +1250,16 @@ flowchart TB
     AuthLib --> DbLib
     DomainLib --> DbLib
     DbLib --> Schema
-
 ```
 
 ---
 
-## 9. Deployment Diagram
+## Deployment
 
-### 9.1 Deployment environment (DEP-01)
+### Runtime Environment (DP-01)
 
-The deployment topology of Version 1.0.
-
+The browser communicates with the Next.js application over HTTPS. The application runs on a cloud hosting platform, and data is stored in managed PostgreSQL.
+The application connects to Google for authentication and to Resend for email delivery. The canonical case solution stays on the server only.
 
 ```mermaid
 flowchart TB
@@ -772,22 +1267,21 @@ flowchart TB
         Browser[Web Browser]
     end
 
-    subgraph Hosting["Cloud Hosting (Next.js Runtime)"]
+    subgraph Hosting["Cloud Hosting (Next.js)"]
         NextJS[Next.js Application]
     end
 
-    subgraph Data["Managed Data Services"]
-        PG[(PostgreSQL Database)]
+    subgraph Data["Data Service"]
+        PG[(PostgreSQL)]
     end
 
-    subgraph External["Third-Party Services"]
+    subgraph External["External Services"]
         Google[Google OAuth]
-        Mail[Email Service]
+        Resend[Resend Email]
     end
 
     Browser -->|HTTPS| NextJS
     NextJS -->|TLS / Prisma| PG
     NextJS -->|OAuth 2.0| Google
-    NextJS -->|SMTP or API| Mail
-
+    NextJS -->|API| Resend
 ```
