@@ -1,73 +1,86 @@
-# نمودارهای UML پروژه THE SECRET SOCIETY
+# UML Diagrams — THE SECRET SOCIETY
 
-این سند نمودارهای UML سامانه را بر اساس **SRS-TSS-1.0** تهیه می‌کند.
-ساختار و شیوهٔ توضیح نمودارها از راهنمای UML پروژهٔ کتابخانهٔ دانشگاه
-الگوبرداری شده است؛ اما تمام بازیگران، کلاس‌ها، روابط و فرایندها متعلق به
-پروژهٔ THE SECRET SOCIETY هستند.
+**Document:** UML Design  
+**Project:** THE SECRET SOCIETY  
+**SRS Reference:** SRS-TSS-1.0  
+**Version:** 1.0
 
-> **مبنای طراحی:** نسخهٔ 1.0 یک سامانهٔ وب برای تحقیقات کارآگاهی گروهی
-> است؛ نه اپلیکیشن بومی موبایل. فناوری‌های تعیین‌شده در SRS شامل Next.js،
-> React، TypeScript، Auth.js، PostgreSQL و Prisma ORM هستند. ورود ایمیلی
-> با کد یک‌بارمصرف (OTP) انجام می‌شود و پاسخ مظنون‌ها از دیالوگ‌های از پیش
-> تعریف‌شدهٔ هر پرونده به دست می‌آید.
+---
 
-## فهرست نمودارها
+## 1. Introduction
 
--   [موارد کاربرد](#موارد-کاربرد)
--   [نمودارهای کلاس](#نمودارهای-کلاس)
--   [نمودارهای توالی](#نمودارهای-توالی)
--   [نمودارهای فعالیت](#نمودارهای-فعالیت)
--   [ماشین حالت](#ماشین-حالت)
--   [مؤلفه‌ها](#مؤلفهها)
--   [بسته‌ها](#بستهها)
--   [استقرار](#استقرار)
+This document presents the UML design of **THE SECRET SOCIETY**, a web-based
+collaborative detective-investigation system. The diagrams are derived from
+the user requirements, functional requirements, business rules, and technical
+constraints defined in SRS-TSS-1.0.
 
-------------------------------------------------------------------------
+The design covers the main actors and use cases, domain classes, important
+interaction sequences, activity flows, state transitions, software
+components, package organization, and deployment environment.
 
-# موارد کاربرد
+### 1.1 System scope
 
-## نمای کلی سامانه (UC-01)
+Version 1.0 supports public case information, email one-time-code and Google
+authentication, member profiles, private teams, invitation codes, case-specific
+investigation roles, investigation tools, persistent notes and messages, and
+a collective final-verdict process.
 
-این نمودار مرز سامانه و تعامل بازیگران اصلی را نشان می‌دهد. مهمان فقط به
-محتوای عمومی دسترسی دارد؛ امکانات خصوصی به عضو احراز هویت‌شده محدود است.
-سرگروه نوعی عضو ثبت‌نام‌شده است و چهار نقش تحقیقاتی نیز نقش‌هایی هستند که
-عضو برای یک پرونده انتخاب می‌کند، نه ویژگی دائمی حساب کاربری.
+The system is a responsive web application based on Next.js, React, and
+TypeScript. PostgreSQL is used for persistent data and Prisma ORM provides
+the data-access layer. Auth.js manages authentication and sessions.
 
-``` mermaid
+### 1.2 Design decisions
+
+- Investigation roles (Investigator, Analyst, Archivist, and Strategist) are
+  assigned to a member for a particular case; they are not permanent user
+  subtypes.
+- Suspect interviews use predefined questions and case-authored responses.
+  Free-form AI-generated dialogue is outside Version 1.0.
+- Crime scenes are two-dimensional images with selectable hotspots.
+- Each deduction-board snapshot belongs to one member and one case. Live
+  shared-board synchronization is outside Version 1.0.
+- Team messages are stored and retrieved from the database; real-time delivery
+  is not guaranteed.
+- The canonical case solution remains on the server and is evaluated only
+  after all current team members confirm the submitted verdict.
+
+---
+
+## 2. Use Case Diagrams
+
+### 2.1 Main system use cases (UC-01)
+
+This diagram identifies the external actors and the principal services
+provided by the system. Guests can access public information and authentication
+pages. Private investigation features require an authenticated member.
+
+```mermaid
 flowchart LR
-    Guest([مهمان])
-    Member([عضو ثبت‌نام‌شده])
-    Leader([سرگروه])
-    TeamMember([عضو تیم])
-    Investigator([بازپرس])
-    Analyst([تحلیل‌گر])
-    Archivist([بایگان])
-    Strategist([طراح نظریه])
+    Guest([Guest])
+    Member([Registered Member])
+    Leader([Team Leader])
+    TeamMember([Team Member])
 
-    subgraph System["THE SECRET SOCIETY"]
-      PublicInfo([مشاهده صفحه عمومی و راهنما])
-      PublicCases([مشاهده پرونده‌های منتشرشده])
-      Auth([ورود با کد ایمیل یا Google])
-      Logout([خروج از حساب])
-      Profile([مشاهده و ویرایش پروفایل])
-      Dashboard([مشاهده داشبورد])
-      Archive([مشاهده آرشیو و فصل‌های پرونده])
-      TeamCreate([ایجاد تیم خصوصی])
-      Invite([ساخت و اشتراک کد دعوت])
-      Join([پیوستن با کد دعوت])
-      TeamManage([مشاهده اعضا و انتخاب پرونده])
-      Role([انتخاب نقش و مشاهده وظایف])
-      Investigate([انجام فعالیت‌های تحقیق])
-      Message([ارسال و مشاهده پیام تیمی])
-      Verdict([ثبت و بررسی رأی نهایی])
-      Journal([مدیریت یادداشت شخصی])
+    subgraph TSS["THE SECRET SOCIETY"]
+      Public([View landing page and public cases])
+      SignIn([Sign in])
+      Profile([View profile])
+      Dashboard([View dashboard])
+      Archive([Browse case archive])
+      TeamCreate([Create private team])
+      Invite([Generate invitation code])
+      Join([Join team with invitation code])
+      Role([Select case investigation role])
+      Investigate([Perform investigation tasks])
+      Journal([Manage personal journal])
+      Message([Send and view team messages])
+      Verdict([Submit and confirm final verdict])
+      Result([View case result and Inspector letter])
     end
 
-    Guest --> PublicInfo
-    Guest --> PublicCases
-    Guest --> Auth
-    Member --> Auth
-    Member --> Logout
+    Guest --> Public
+    Guest --> SignIn
+    Member --> SignIn
     Member --> Profile
     Member --> Dashboard
     Member --> Archive
@@ -75,492 +88,337 @@ flowchart LR
     Member --> Journal
     Leader --> TeamCreate
     Leader --> Invite
-    Leader --> TeamManage
+    Leader --> Message
     TeamMember --> Role
+    TeamMember --> Investigate
     TeamMember --> Message
     TeamMember --> Verdict
-    Investigator --> Investigate
-    Analyst --> Investigate
-    Archivist --> Investigate
-    Strategist --> Investigate
-    Leader -. "نوعی عضو" .-> Member
-    TeamMember -. "نوعی عضو" .-> Member
-    Investigator -. "نقش موردی" .-> TeamMember
-    Analyst -. "نقش موردی" .-> TeamMember
-    Archivist -. "نقش موردی" .-> TeamMember
-    Strategist -. "نقش موردی" .-> TeamMember
+    TeamMember --> Result
+    Leader -. "is a registered member" .-> Member
 ```
 
-## مهمان و عضو ثبت‌نام‌شده (UC-02)
+### 2.2 Role-specific investigation use cases (UC-02)
 
-مهمان بدون نشست معتبر می‌تواند صفحهٔ اصلی، راهنمای عمومی و معرفی پرونده‌های
-منتشرشده را ببیند. عضو پس از احراز هویت به داشبورد، پروفایل، آرشیو
-پرونده‌ها، فصل‌های مجاز و ژورنال شخصی دسترسی دارد. راهکار ورود اصلی ایمیل
-و کد یک‌بارمصرف است؛ ورود Google در SRS با اولویت Important تعریف شده
-است.
+The four investigation roles represent responsibilities selected separately
+for each case. The role assignment determines the member's principal
+investigation tasks.
 
-``` mermaid
+```mermaid
 flowchart TB
-    Guest([مهمان])
-    Member([عضو ثبت‌نام‌شده])
-    subgraph System["دسترسی عمومی و حساب کاربری"]
-      Landing([مشاهده صفحه اصلی])
-      Guide([مشاهده راهنمای عمومی])
-      PublicArchive([مشاهده معرفی عمومی پرونده‌ها])
-      SignIn([درخواست کد ورود ایمیلی])
-      Verify([تأیید کد یک‌بارمصرف])
-      Google([ورود با Google])
-      Session([ایجاد نشست معتبر])
-      Dashboard([مشاهده داشبورد])
-      Profile([مشاهده پروفایل])
-      CaseArchive([مشاهده آرشیو پرونده‌های مجاز])
-      Chapters([مطالعه فصل‌های پرونده])
-      Journal([مدیریت ژورنال شخصی])
-      SignOut([خروج و پایان نشست])
+    Member([Team Member])
+
+    subgraph Investigation["Case Investigation"]
+      SelectRole([Select investigation role])
+      Investigator([Examine persons of interest and interview suspects])
+      Analyst([Inspect crime scene and evidence archive])
+      Archivist([Read historical documents and press records])
+      Strategist([Review timeline and organize deductions])
+      Board([Save personal deduction-board snapshot])
     end
-    Guest --> Landing
-    Guest --> Guide
-    Guest --> PublicArchive
-    Guest --> SignIn --> Verify --> Session
-    Google --> Session
-    Member --> Dashboard
-    Member --> Profile
-    Member --> CaseArchive
-    Member --> Chapters
-    Member --> Journal
-    Member --> SignOut
+
+    Member --> SelectRole
+    SelectRole --> Investigator
+    SelectRole --> Analyst
+    SelectRole --> Archivist
+    SelectRole --> Strategist
+    Strategist --> Board
 ```
 
-## مدیریت تیم (UC-03)
+### 2.3 Team management use cases (UC-03)
 
-سرگروه تیم خصوصی را ایجاد می‌کند، کد دعوت می‌گیرد و پرونده‌ای را برای تیم
-انتخاب می‌کند. عضو دیگر با کد معتبر و در صورت وجود ظرفیت به تیم می‌پیوندد.
-مشاهدهٔ محتوای خصوصی تیم به عضویت فعلی وابسته است.
+A team leader creates a private team and shares an invitation code. A member
+can join only when the invitation is valid and the team has available
+capacity.
 
-``` mermaid
-flowchart LR
-    Leader([سرگروه])
-    Member([عضو ثبت‌نام‌شده])
-    subgraph TeamSystem["مدیریت تیم"]
-      Create([ایجاد تیم خصوصی])
-      Generate([تولید کد دعوت])
-      Share([اشتراک کد دعوت])
-      Join([درخواست پیوستن به تیم])
-      Validate([اعتبارسنجی کد و ظرفیت])
-      Membership([ثبت عضویت])
-      Members([مشاهده فهرست اعضا])
-      SelectCase([انتخاب پرونده برای تیم])
-      Progress([مشاهده پیشرفت تیم])
-    end
-    Leader --> Create --> Generate --> Share
-    Leader --> Members
-    Leader --> SelectCase
-    Leader --> Progress
-    Member --> Join --> Validate --> Membership --> Members
+```mermaid
+flowchart TD
+    Leader([Team Leader])
+    Member([Registered Member])
+    Create([Create private team])
+    Code([Generate invitation code])
+    Join([Submit invitation code])
+    Validate{Code valid and team has capacity?}
+    Add([Create team membership])
+    Reject([Reject join request])
+
+    Leader --> Create --> Code
+    Member --> Join --> Validate
+    Validate -- Yes --> Add
+    Validate -- No --> Reject
 ```
 
-## فعالیت‌های نقش‌های تحقیقاتی (UC-04)
+---
 
-نقش برای هر عضو و هر پرونده جداگانه انتخاب می‌شود. بازپرس با مظنون‌ها
-مصاحبه می‌کند؛ تحلیل‌گر صحنه و شواهد را بررسی می‌کند؛ بایگان اسناد و
-مطبوعات را می‌خواند؛ و طراح نظریه خط زمانی و تختهٔ استنتاج را سازمان‌دهی
-می‌کند.
+## 3. Class Diagrams
 
-``` mermaid
-flowchart TB
-    TeamMember([عضو تیم])
-    Investigator([بازپرس])
-    Analyst([تحلیل‌گر])
-    Archivist([بایگان])
-    Strategist([طراح نظریه])
-    subgraph Investigation["فضای تحقیق پرونده"]
-      SelectRole([انتخاب نقش برای پرونده])
-      Tasks([مشاهده وظایف نقش])
-      Suspects([مشاهده مظنون‌ها و انگیزه‌ها])
-      Questions([انتخاب پرسش از فهرست])
-      Responses([دریافت پاسخ تعریف‌شده])
-      Scene([مشاهده صحنه و نقاط تعاملی])
-      Evidence([بررسی و ثبت شواهد])
-      Documents([مطالعه نامه‌ها و روزنامه‌ها])
-      Timeline([مشاهده خط زمانی])
-      Board([افزودن کارت و اتصال سرنخ‌ها])
-      Snapshot([ذخیره و بازیابی تخته])
-      Messages([ارسال و بازیابی پیام تیمی])
-      Verdict([ثبت رأی و تأیید آن])
-    end
-    TeamMember --> SelectRole --> Tasks
-    Investigator --> Suspects --> Questions --> Responses
-    Analyst --> Scene --> Evidence
-    Archivist --> Documents
-    Strategist --> Timeline
-    Strategist --> Board --> Snapshot
-    TeamMember --> Messages
-    TeamMember --> Verdict
-```
+### 3.1 Core domain model (CD-01)
 
-------------------------------------------------------------------------
+The core domain model describes users, teams, cases, memberships, and
+case-specific role assignments. A user may belong to multiple teams, and
+a team may participate in multiple cases. A role assignment connects a
+member to a particular case.
 
-# نمودارهای کلاس
-
-## مدل دامنه (CD-01)
-
-تیم‌ها از طریق عضویت به کاربران متصل می‌شوند و برای هر پرونده نقش
-جداگانه‌ای به هر عضو اختصاص می‌یابد. هر تیم می‌تواند در چند پرونده مشارکت
-کند و اطلاعات تحقیق به پرونده، عضو یا تیم مربوط متصل می‌شود.
-
-``` mermaid
+```mermaid
 classDiagram
 direction LR
+
 class User {
   +String id
   +String email
   +String displayName
   +DateTime createdAt
 }
-class Account {
-  +String id
-  +String provider
-  +String providerAccountId
-}
-class Session {
-  +String id
-  +DateTime expiresAt
-}
+
 class Team {
   +String id
   +String name
   +DateTime createdAt
 }
+
 class TeamMembership {
   +String id
+  +String userId
+  +String teamId
   +String status
-  +DateTime joinedAt
+  +String teamRole
 }
+
 class TeamInvitation {
   +String id
-  +String code
+  +String codeHash
   +DateTime expiresAt
   +String status
 }
+
 class Case {
   +String id
   +String title
   +String description
   +String publicationStatus
 }
-class TeamCase {
-  +String id
-  +String status
-}
-class CaseRoleAssignment {
-  +String id
-  +String role
-  +DateTime assignedAt
-}
-User "1" --> "0..*" Account : has
-User "1" --> "0..*" Session : owns
-User "1" --> "0..*" TeamMembership : joins
-Team "1" --> "1..*" TeamMembership : contains
-User "1" --> "0..*" Team : leads
-Team "1" --> "0..*" TeamInvitation : issues
-Team "1" --> "0..*" TeamCase : participates
-Case "1" --> "0..*" TeamCase : selected for
-User "1" --> "0..*" CaseRoleAssignment : selects
-Case "1" --> "0..*" CaseRoleAssignment : defines role in
-TeamCase "1" --> "0..*" CaseRoleAssignment : scopes
-```
 
-## محتوای پرونده و منابع تحقیق (CD-02)
-
-پرونده شامل فصل‌ها، مظنون‌ها، شواهد، اسناد، نقاط قابل بررسی صحنه و
-رویدادهای خط زمانی است. پرسش‌ها و پاسخ‌های مظنون از محتوای از پیش تعریف‌شدهٔ
-همان پرونده دریافت می‌شوند؛ پاسخ آزاد مبتنی بر هوش مصنوعی در نسخهٔ 1.0
-وجود ندارد.
-
-``` mermaid
-classDiagram
-direction TB
-class Case {
-  +String id
-  +String title
-  +String publicationStatus
-}
 class CaseChapter {
   +String id
-  +Int order
+  +String caseId
   +String title
-  +Text content
+  +Int displayOrder
 }
-class Suspect {
-  +String id
-  +String name
-  +Text background
-  +Text motive
-}
-class SuspectQuestion {
-  +String id
-  +String questionText
-  +String prerequisite
-}
-class SuspectResponse {
-  +String id
-  +Text responseText
-}
-class Evidence {
-  +String id
-  +String title
-  +Text description
-  +String tags
-}
-class Document {
-  +String id
-  +String title
-  +String documentType
-  +Text content
-}
-class SceneHotspot {
-  +String id
-  +String label
-  +String observation
-}
-class TimelineEvent {
-  +String id
-  +DateTime eventTime
-  +String title
-  +Text description
-}
-Case "1" *-- "1..*" CaseChapter : contains
-Case "1" *-- "0..*" Suspect : defines
-Suspect "1" *-- "0..*" SuspectQuestion : has
-SuspectQuestion "1" *-- "1" SuspectResponse : maps to
-Case "1" *-- "0..*" Evidence : contains
-Case "1" *-- "0..*" Document : contains
-Case "1" *-- "0..*" SceneHotspot : defines
-Case "1" *-- "0..*" TimelineEvent : defines
-Evidence "0..*" -- "0..*" Document : may reference
-```
 
-## فعالیت‌ها و سوابق تحقیق (CD-03)
-
-مشاهدهٔ نقطهٔ صحنه، تبادل مصاحبه، یادداشت شخصی، پیام تیمی و snapshot تختهٔ
-استنتاج در زمینهٔ عضو و پرونده ذخیره می‌شوند. ژورنال شخصی متعلق به نویسنده
-است و به‌صورت خودکار با تیم به اشتراک گذاشته نمی‌شود.
-
-``` mermaid
-classDiagram
-direction LR
-class User { +String id }
-class Team { +String id }
-class Case { +String id }
-class SceneObservation {
+class TeamCase {
   +String id
-  +String hotspotId
-  +DateTime discoveredAt
-  +Text observation
+  +String teamId
+  +String caseId
+  +String status
 }
-class InterviewRecord {
-  +String id
-  +String suspectId
-  +String questionId
-  +Text response
-  +DateTime askedAt
-}
-class JournalEntry {
-  +String id
-  +String title
-  +Text content
-  +DateTime updatedAt
-}
-class TeamMessage {
-  +String id
-  +Text content
-  +DateTime sentAt
-}
-class DeductionBoardSnapshot {
-  +String id
-  +Json boardState
-  +DateTime savedAt
-}
-User "1" --> "0..*" SceneObservation : discovers
-Case "1" --> "0..*" SceneObservation : context
-User "1" --> "0..*" InterviewRecord : asks
-Case "1" --> "0..*" InterviewRecord : context
-User "1" --> "0..*" JournalEntry : owns
-User "1" --> "0..*" TeamMessage : sends
-Team "1" --> "0..*" TeamMessage : contains
-User "1" --> "0..*" DeductionBoardSnapshot : owns
-Case "1" --> "0..*" DeductionBoardSnapshot : context
-```
 
-## ساختار تختهٔ استنتاج (CD-04)
-
-هر عضو برای هر پرونده snapshot مستقل خود را ذخیره می‌کند. کارت‌ها می‌توانند
-به شواهد یا یادداشت‌های شخصی اشاره کنند و اتصال‌ها رابطهٔ ترسیم‌شده میان دو
-کارت را نگه می‌دارند. طبق BR-10 و FR-9.2.7، همگام‌سازی زندهٔ یک تختهٔ مشترک
-بین اعضا جزو نسخهٔ 1.0 نیست.
-
-``` mermaid
-classDiagram
-direction TB
-class DeductionBoardSnapshot {
+class CaseRoleAssignment {
   +String id
   +String userId
   +String caseId
-  +DateTime savedAt
-  +save()
-  +restore()
+  +String role
 }
-class BoardCard {
-  +String id
-  +String cardType
-  +String referenceId
-  +String noteText
-  +Float positionX
-  +Float positionY
-}
-class BoardConnection {
-  +String id
-  +String sourceCardId
-  +String targetCardId
-  +String label
-}
-DeductionBoardSnapshot "1" *-- "0..*" BoardCard : contains
-DeductionBoardSnapshot "1" *-- "0..*" BoardConnection : contains
-BoardConnection "0..*" --> "1" BoardCard : source
-BoardConnection "0..*" --> "1" BoardCard : target
+
+User "1" --> "0..*" TeamMembership : joins
+Team "1" --> "1..*" TeamMembership : has members
+Team "1" --> "0..*" TeamInvitation : issues
+Team "1" --> "0..*" TeamCase : participates
+Case "1" --> "0..*" TeamCase : selected by
+Case "1" --> "1..*" CaseChapter : contains
+User "1" --> "0..*" CaseRoleAssignment : receives
+Case "1" --> "0..*" CaseRoleAssignment : defines roles for
 ```
 
-## ثبت رأی نهایی و تأییدها (CD-05)
+### 3.2 Investigation content and records (CD-02)
 
-رأی نهایی به یک تیم و یک پرونده تعلق دارد و شامل نتیجهٔ انتخاب‌شده،
-استدلال نوشتاری و شواهد پشتیبان است. برای هر عضو فعلی تیم، یک وضعیت
-تأیید یا رد ثبت می‌شود. نتیجهٔ قطعی و نامهٔ بازرس فقط پس از تکمیل تأییدهای
-لازم قابل نمایش است.
+A case contains suspects, evidence, documents, scene hotspots, and timeline
+events. Members create investigation records within the context of a case.
+Personal records remain associated with their owner.
 
-``` mermaid
+```mermaid
 classDiagram
-direction TB
-class Team { +String id }
-class Case { +String id }
-class User { +String id }
-class CaseSubmission {
-  +String id
-  +String selectedConclusion
-  +Text reasoning
-  +String status
-  +DateTime submittedAt
-  +DateTime finalizedAt
-}
-class SubmissionEvidence { +String id }
-class Evidence {
+direction LR
+
+class Case {
   +String id
   +String title
 }
+
+class Suspect {
+  +String id
+  +String caseId
+  +String name
+  +String description
+}
+
+class InterviewQuestion {
+  +String id
+  +String suspectId
+  +String questionText
+  +String requiredEvidenceId
+}
+
+class InterviewResponse {
+  +String id
+  +String questionId
+  +String responseText
+}
+
+class InterviewRecord {
+  +String id
+  +String userId
+  +String caseId
+  +DateTime createdAt
+}
+
+class Evidence {
+  +String id
+  +String caseId
+  +String title
+  +String description
+}
+
+class CaseDocument {
+  +String id
+  +String caseId
+  +String title
+  +String documentType
+}
+
+class SceneHotspot {
+  +String id
+  +String caseId
+  +String observation
+}
+
+class SceneDiscovery {
+  +String id
+  +String userId
+  +String hotspotId
+  +Boolean discovered
+}
+
+class TimelineEvent {
+  +String id
+  +String caseId
+  +DateTime eventTime
+  +String description
+}
+
+Case "1" --> "0..*" Suspect : includes
+Suspect "1" --> "0..*" InterviewQuestion : has
+InterviewQuestion "1" --> "1" InterviewResponse : maps to
+InterviewRecord "1" --> "0..*" InterviewQuestion : records
+Case "1" --> "0..*" Evidence : contains
+Case "1" --> "0..*" CaseDocument : contains
+Case "1" --> "0..*" SceneHotspot : defines
+User "1" --> "0..*" SceneDiscovery : records
+SceneHotspot "1" --> "0..*" SceneDiscovery : discovery state
+Case "1" --> "0..*" TimelineEvent : contains
+```
+
+### 3.3 Collaboration and final verdict (CD-03)
+
+The team submits a verdict containing a conclusion, written reasoning, and
+supporting evidence. Each current team member records a confirmation.
+The result is finalized only after all required confirmations are complete.
+
+```mermaid
+classDiagram
+direction LR
+
+class Team {
+  +String id
+}
+
+class User {
+  +String id
+}
+
+class TeamMessage {
+  +String id
+  +String teamId
+  +String senderId
+  +String body
+  +DateTime createdAt
+}
+
+class JournalEntry {
+  +String id
+  +String userId
+  +String body
+  +DateTime updatedAt
+}
+
+class BoardSnapshot {
+  +String id
+  +String userId
+  +String caseId
+  +Json boardState
+  +DateTime savedAt
+}
+
+class FinalSubmission {
+  +String id
+  +String teamId
+  +String caseId
+  +String conclusion
+  +String reasoning
+  +String status
+  +DateTime submittedAt
+}
+
+class SubmissionEvidence {
+  +String submissionId
+  +String evidenceId
+}
+
 class SubmissionConfirmation {
   +String id
+  +String submissionId
+  +String userId
   +String decision
-  +DateTime decidedAt
+  +DateTime confirmedAt
 }
-class CaseSolution {
-  +String id
-  +String canonicalConclusion
-  +Json evaluationData
-  +evaluate()
-}
-class InspectorLetter {
-  +String id
-  +Text content
-}
-Team "1" --> "0..*" CaseSubmission : submits
-Case "1" --> "0..*" CaseSubmission : receives
-CaseSubmission "1" *-- "0..*" SubmissionEvidence : cites
-Evidence "1" --> "0..*" SubmissionEvidence : supports
-CaseSubmission "1" *-- "1..*" SubmissionConfirmation : requires
+
+Team "1" --> "0..*" TeamMessage : stores
+User "1" --> "0..*" TeamMessage : sends
+User "1" --> "0..*" JournalEntry : owns
+User "1" --> "0..*" BoardSnapshot : owns
+Team "1" --> "0..*" FinalSubmission : submits
+FinalSubmission "1" --> "1..*" SubmissionEvidence : cites
+FinalSubmission "1" --> "0..*" SubmissionConfirmation : requires
 User "1" --> "0..*" SubmissionConfirmation : records
-Case "1" --> "1" CaseSolution : server-only solution
-Case "1" --> "0..1" InspectorLetter : reveals after finalization
 ```
 
-## سرویس‌ها و مسئولیت‌ها (CD-06)
+### 3.4 Authentication model (CD-04)
 
-سرویس‌های کاربردی قواعد کسب‌وکار را اجرا می‌کنند و از طریق لایهٔ دسترسی داده
-با PostgreSQL کار می‌کنند. Auth.js مدیریت نشست را بر عهده دارد؛ سرویس
-ایمیل کد تأیید را از طریق Resend ارسال می‌کند. راهکار canonical پرونده
-فقط در سمت سرور ارزیابی می‌شود.
+Authentication supports email one-time-code verification and an optional
+Google OAuth provider. A session is created only after successful
+authentication.
 
-``` mermaid
+```mermaid
 classDiagram
 direction LR
-class AuthService {
-  +requestEmailCode(email)
-  +verifyEmailCode(email, code)
-  +signInWithGoogle()
-  +signOut()
-}
-class TeamService {
-  +createTeam(userId)
-  +createInvitation(teamId)
-  +joinTeam(userId, code)
-  +selectCase(teamId, caseId)
-}
-class InvestigationService {
-  +getRoleTasks(userId, caseId)
-  +recordSceneObservation()
-  +getEvidence()
-  +shareFinding()
-}
-class InterrogationService {
-  +getQuestions(suspectId)
-  +getPredefinedResponse(questionId)
-  +saveInterviewRecord()
-}
-class BoardService {
-  +getSnapshot(userId, caseId)
-  +saveSnapshot(userId, caseId, state)
-}
-class VerdictService {
-  +submitVerdict()
-  +recordConfirmation()
-  +finalizeWhenAllConfirmed()
-  +evaluateCanonicalSolution()
-}
-class JournalService {
-  +createEntry()
-  +updateEntry()
-  +deleteEntry()
-}
-class PrismaClient {
-  +query()
-  +transaction()
-}
-class AuthJs {
-  +createSession()
-  +validateSession()
-  +destroySession()
-}
-AuthService ..> AuthJs : manages session
-TeamService ..> PrismaClient : persists team data
-InvestigationService ..> PrismaClient : persists findings
-InterrogationService ..> PrismaClient : persists transcript
-BoardService ..> PrismaClient : persists snapshot
-VerdictService ..> PrismaClient : transaction and evaluation data
-JournalService ..> PrismaClient : persists entries
-```
 
-## داده‌های احراز هویت و نشست (CD-07)
-
-کد تأیید ایمیل یک دادهٔ موقت و محافظت‌شده است. کد باید منقضی شود، پس از
-تأیید موفق مصرف شود و تعداد تلاش‌های ناموفق آن محدود باشد. نشست معتبر پس
-از تأیید موفق از طریق Auth.js برقرار می‌شود.
-
-``` mermaid
-classDiagram
-direction LR
 class User {
   +String id
   +String email
   +String displayName
 }
+
+class Session {
+  +String id
+  +String userId
+  +DateTime expiresAt
+}
+
+class OAuthAccount {
+  +String id
+  +String userId
+  +String provider
+  +String providerAccountId
+}
+
 class VerificationCode {
   +String id
   +String email
@@ -568,584 +426,488 @@ class VerificationCode {
   +DateTime expiresAt
   +DateTime consumedAt
   +Int attemptCount
-  +String status
 }
-class Session {
-  +String id
-  +String userId
-  +DateTime expiresAt
-}
-class OAuthAccount {
-  +String id
-  +String provider
-  +String providerAccountId
-}
+
 User "1" --> "0..*" Session : has
 User "1" --> "0..*" OAuthAccount : links
 User "0..1" --> "0..*" VerificationCode : verifies email
 ```
 
-------------------------------------------------------------------------
+---
 
-# نمودارهای توالی
+## 4. Sequence Diagrams
 
-## درخواست و تأیید کد ورود ایمیلی (SD-01)
+### 4.1 Email one-time-code authentication (SD-01)
 
-عضو ایمیل خود را وارد می‌کند. سرویس کد موقت را ایجاد و به‌شکل محافظت‌شده
-ذخیره می‌کند و Resend آن را ارسال می‌کند. پس از دریافت کد، سرور اعتبار،
-انقضا، مصرف‌نشدن و محدودیت تلاش را بررسی می‌کند. فقط در مسیر موفق نشست
-Auth.js ایجاد می‌شود.
+The email authentication flow validates the address, generates a temporary
+code, stores protected verification data, and requests delivery through the
+configured email provider. A session is created only after the submitted
+code passes server-side validation.
 
-``` mermaid
+```mermaid
 sequenceDiagram
-actor Member as عضو
-participant UI as رابط وب
+actor Member
+participant UI as Web UI
 participant API as Email API
 participant VS as Verification Service
 participant DB as PostgreSQL
-participant Mail as Resend
+participant Mail as Email Provider
 participant Auth as Auth.js
 
-Member->>UI: وارد کردن ایمیل
-UI->>API: requestCode(email)
-API->>VS: validateEmailAndGenerateCode()
-VS->>DB: ذخیره hash کد و زمان انقضا
-DB-->>VS: ذخیره موفق
-VS->>Mail: ارسال کد به ایمیل
-alt ارسال موفق
-  Mail-->>VS: delivery accepted
-  VS-->>API: درخواست ارسال موفق
-  API-->>UI: پیام بررسی ایمیل
-else خطای سرویس ایمیل
-  Mail-->>VS: delivery failure
-  VS-->>API: خطای ارسال
-  API-->>UI: پیام خطای قابل فهم
-end
-Member->>UI: وارد کردن کد
-UI->>API: verifyCode(email, code)
-API->>VS: verify()
-VS->>DB: خواندن کد و وضعیت تلاش‌ها
-DB-->>VS: رکورد کد
-alt کد معتبر و منقضی‌نشده
-  VS->>DB: علامت‌گذاری کد به‌عنوان مصرف‌شده
-  VS->>Auth: ایجاد نشست کاربر
-  Auth-->>VS: نشست معتبر
-  VS-->>API: verification success
-  API-->>UI: ورود موفق
-else کد نامعتبر، منقضی یا مصرف‌شده
-  VS->>DB: افزایش تلاش ناموفق در صورت نیاز
-  VS-->>API: verification error
-  API-->>UI: خطا؛ بدون ایجاد نشست
+Member->>UI: Enter email address
+UI->>API: Request verification code
+API->>VS: Validate address and generate code
+VS->>DB: Store protected code data and expiry
+VS->>Mail: Send verification code
+Mail-->>VS: Delivery result
+VS-->>API: Request result
+API-->>UI: Show delivery status
+
+Member->>UI: Submit received code
+UI->>API: Verify code
+API->>VS: Validate code, expiry and attempts
+VS->>DB: Read and update verification record
+DB-->>VS: Verification status
+alt Code is valid
+  VS-->>API: Verification successful
+  API->>Auth: Create authenticated session
+  Auth-->>API: Session created
+  API-->>UI: Sign-in successful
+else Code is invalid or expired
+  VS-->>API: Verification rejected
+  API-->>UI: Show validation error
 end
 ```
 
-## پیوستن عضو به تیم با کد دعوت (SD-02)
+### 4.2 Joining a private team (SD-02)
 
-سرور کد دعوت و ظرفیت تیم را دوباره بررسی می‌کند. افزودن عضویت فقط در صورت
-معتبر بودن کد و وجود ظرفیت انجام می‌شود. در صورت شکست بررسی یا ذخیره،
-عضویت جدید ایجاد نمی‌شود.
+The server validates the invitation code and checks the team's capacity
+before creating a membership record. Invalid invitations do not create
+membership.
 
-``` mermaid
+```mermaid
 sequenceDiagram
-actor Member as عضو
-participant UI as رابط وب
-participant API as Teams API
-participant Auth as Session/Auth
+actor Member
+participant UI as Web UI
+participant API as Team API
 participant Service as Team Service
-participant DB as Prisma / PostgreSQL
-
-Member->>UI: وارد کردن کد دعوت
-UI->>API: POST joinTeam(code)
-API->>Auth: validateSession()
-Auth-->>API: userId
-API->>Service: joinTeam(userId, code)
-Service->>DB: جست‌وجوی دعوت و تیم
-DB-->>Service: invitation, team, capacity
-Service->>Service: بررسی اعتبار کد و ظرفیت
-alt کد معتبر و ظرفیت موجود
-  Service->>DB: ایجاد TeamMembership در transaction
-  DB-->>Service: عضویت ثبت شد
-  Service-->>API: join success
-  API-->>UI: نمایش عضویت موفق
-else کد نامعتبر یا ظرفیت تکمیل
-  Service-->>API: validation error
-  API-->>UI: خطا؛ بدون تغییر عضویت
-end
-```
-
-## پرسش از مظنون و ذخیرهٔ رونوشت (SD-03)
-
-بازپرس یکی از پرسش‌های تعریف‌شده برای مظنون را انتخاب می‌کند. سرور دسترسی
-کاربر و شرایط بازشدن پرسش را بررسی می‌کند، پاسخ متناظر را از محتوای
-پرونده می‌خواند و تبادل را در رونوشت مصاحبه ذخیره می‌کند. پاسخ آزاد هوش
-مصنوعی تولید نمی‌شود.
-
-``` mermaid
-sequenceDiagram
-actor Investigator as بازپرس
-participant UI as اتاق بازجویی
-participant API as Interrogation API
-participant Auth as Authorization
-participant Service as Interrogation Service
-participant Content as Case Content
 participant DB as PostgreSQL
 
-Investigator->>UI: انتخاب مظنون و پرسش
-UI->>API: askQuestion(caseId, suspectId, questionId)
-API->>Auth: بررسی نشست، عضویت و نقش
-Auth-->>API: مجوز یا رد دسترسی
-alt دسترسی مجاز
-  API->>Service: processQuestion()
-  Service->>Content: بررسی پرسش و پیش‌نیازها
-  Content-->>Service: پاسخ تعریف‌شده
-  Service->>DB: ذخیره InterviewRecord
-  DB-->>Service: ذخیره موفق
-  Service-->>API: response + transcript
-  API-->>UI: نمایش پاسخ مظنون
-else دسترسی غیرمجاز یا پرسش قفل
-  API-->>UI: خطای مجوز یا پیش‌نیاز
+Member->>UI: Enter invitation code
+UI->>API: Submit join request
+API->>Service: Validate join request
+Service->>DB: Find invitation and team
+DB-->>Service: Invitation and team data
+Service->>Service: Check validity and capacity
+alt Invitation valid and capacity available
+  Service->>DB: Create team membership
+  DB-->>Service: Membership saved
+  Service-->>API: Join successful
+  API-->>UI: Show team room
+else Invalid, expired or full
+  Service-->>API: Reject join request
+  API-->>UI: Show reason for rejection
 end
 ```
 
-## ذخیره و بازیابی تختهٔ استنتاج (SD-04)
+### 4.3 Suspect interrogation (SD-03)
 
-هر snapshot با شناسهٔ عضو و پرونده ذخیره می‌شود. هنگام بازیابی، سرور
-مالکیت snapshot و مجاز بودن دسترسی به پرونده را کنترل می‌کند. snapshot
-عضو دیگر جایگزین یا خوانده نمی‌شود.
+The member selects a predefined question. The system checks whether any
+evidence prerequisite is satisfied and returns the case-authored response.
+The interaction is recorded for later retrieval.
 
-``` mermaid
+```mermaid
 sequenceDiagram
-actor Member as عضو
-participant UI as تخته استنتاج
+actor Member
+participant UI as Interrogation UI
+participant API as Interrogation API
+participant Service as Interview Service
+participant DB as PostgreSQL
+
+Member->>UI: Select suspect and question
+UI->>API: Request question response
+API->>Service: Validate access and question
+Service->>DB: Read question and evidence prerequisite
+DB-->>Service: Question configuration
+Service->>DB: Check member's relevant discoveries
+DB-->>Service: Evidence state
+alt Prerequisite satisfied
+  Service->>DB: Read predefined response
+  DB-->>Service: Case-authored response
+  Service->>DB: Save interview record
+  Service-->>API: Return response
+  API-->>UI: Display suspect response
+else Prerequisite not satisfied
+  Service-->>API: Question is locked
+  API-->>UI: Display prerequisite guidance
+end
+```
+
+### 4.4 Saving a deduction-board snapshot (SD-04)
+
+The board is personal to the authenticated member and selected case.
+The server verifies access and stores the snapshot for later retrieval.
+Live synchronization with other members is not part of Version 1.0.
+
+```mermaid
+sequenceDiagram
+actor Member
+participant UI as Deduction Board
 participant API as Board API
-participant Auth as Authorization
 participant Service as Board Service
 participant DB as PostgreSQL
 
-Member->>UI: باز کردن تخته پرونده
-UI->>API: GET snapshot(caseId)
-API->>Auth: validate session and case access
-Auth-->>API: authorized userId
-API->>Service: getSnapshot(userId, caseId)
-Service->>DB: جست‌وجوی snapshot با userId و caseId
-DB-->>Service: snapshot یا empty
-Service-->>API: board state
-API-->>UI: نمایش کارت‌ها و اتصال‌ها
-Member->>UI: جابه‌جایی کارت یا ایجاد اتصال
-UI->>API: PUT snapshot(caseId, boardState)
-API->>Auth: validate owner and access
-Auth-->>API: authorized
-API->>Service: saveSnapshot(userId, caseId, boardState)
-Service->>DB: upsert snapshot مستقل
-DB-->>Service: saved
-Service-->>API: success
-API-->>UI: تأیید ذخیره
-```
-
-## ثبت رأی نهایی و تکمیل تأییدها (SD-05)
-
-رأی باید شامل نتیجه، استدلال و شواهد پشتیبان باشد. پس از ثبت، هر عضو
-فعلی تیم رأی را تأیید یا رد می‌کند. اگر رأی ویرایش شود، تأییدهای قبلی
-بی‌اعتبار می‌شوند. راهکار canonical فقط پس از تکمیل همهٔ تأییدهای لازم در
-سرور ارزیابی و آشکار می‌شود.
-
-``` mermaid
-sequenceDiagram
-actor Member as عضو تیم
-participant UI as رابط رأی نهایی
-participant API as Verdict API
-participant Auth as Authorization
-participant Service as Verdict Service
-participant DB as PostgreSQL
-participant Solution as Server-only Solution
-
-Member->>UI: انتخاب نتیجه، نوشتن استدلال و شواهد
-UI->>API: submitVerdict(data)
-API->>Auth: بررسی نشست و عضویت فعلی تیم
-Auth-->>API: مجاز
-API->>Service: validateAndSubmit(data)
-Service->>Service: اعتبارسنجی فیلدهای الزامی
-alt داده کامل و معتبر
-  Service->>DB: ذخیره رأی و وضعیت AwaitingConfirmations
-  DB-->>Service: submission saved
-  Service-->>API: رأی ثبت شد
-  API-->>UI: نمایش رأی برای اعضای تیم
-  loop برای هر عضو فعلی تیم
-    Member->>UI: تأیید یا رد رأی
-    UI->>API: recordConfirmation(decision)
-    API->>Auth: بررسی عضویت فعلی
-    Auth-->>API: مجاز
-    API->>DB: ذخیره تصمیم عضو
-    DB-->>API: ذخیره موفق
-  end
-  Service->>DB: شمارش تأییدهای اعضای فعلی
-  alt همه اعضا تأیید کرده‌اند
-    Service->>Solution: evaluate(submission)
-    Solution-->>Service: نتیجه ارزیابی
-    Service->>DB: ثبت نهایی رأی و وضعیت پرونده
-    Service->>DB: بازیابی نامه بازرس
-    Service-->>API: نتیجه و نامه مجاز به نمایش
-    API-->>UI: نمایش نتیجه و نامه بازرس
-  else تأییدها کامل نیست
-    Service-->>API: هنوز در انتظار تأیید
-    API-->>UI: نتیجه و راهکار مخفی می‌ماند
-  end
-else داده ناقص یا نامعتبر
-  Service-->>API: validation error
-  API-->>UI: خطا؛ رأی ثبت نمی‌شود
+Member->>UI: Arrange cards and connections
+Member->>UI: Select Save
+UI->>API: Send board snapshot
+API->>Service: Validate member, case and board data
+Service->>DB: Save snapshot for member and case
+DB-->>Service: Save result
+alt Save successful
+  Service-->>API: Snapshot saved
+  API-->>UI: Show saved status
+else Save failed
+  Service-->>API: Persistence error
+  API-->>UI: Show error; retain unsaved state
 end
 ```
 
-------------------------------------------------------------------------
+### 4.5 Final verdict and confirmation (SD-05)
 
-# نمودارهای فعالیت
+The team submits a conclusion, reasoning, and supporting evidence. Every
+current team member must confirm the same submission. Editing the verdict
+invalidates previous confirmations. The canonical solution is evaluated
+on the server only after confirmation is complete.
 
-## اعتبارسنجی ورود با کد ایمیل (AD-01)
+```mermaid
+sequenceDiagram
+actor Member
+participant UI as Verdict UI
+participant API as Verdict API
+participant Service as Verdict Service
+participant DB as PostgreSQL
+participant Solution as Server-side Evaluator
 
-نمودار مسیر موفق و ناموفق ورود را نشان می‌دهد. هیچ نشست معتبری پیش از
-تأیید کد ساخته نمی‌شود. شکست ارسال ایمیل یا کد نامعتبر باید به پیام خطا
-منجر شود، نه نمایش ورود موفق.
+Member->>UI: Complete verdict and evidence
+UI->>API: Submit verdict
+API->>Service: Validate and submit
+Service->>DB: Save submission
+DB-->>Service: Submission saved
+Service-->>API: Awaiting confirmations
+API-->>UI: Display pending status
 
-``` mermaid
+loop Each current team member
+  Member->>UI: Confirm or reject submission
+  UI->>API: Record confirmation
+  API->>Service: Validate membership and decision
+  Service->>DB: Save confirmation
+  DB-->>Service: Confirmation saved
+end
+
+Service->>DB: Check all current-member confirmations
+DB-->>Service: Confirmation status
+alt All required members confirmed
+  Service->>Solution: Evaluate submitted verdict
+  Solution-->>Service: Evaluation result
+  Service->>DB: Finalize result
+  Service-->>API: Result is available
+  API-->>UI: Show result and Inspector letter
+else Confirmation is incomplete or rejected
+  Service-->>API: Keep result hidden
+  API-->>UI: Show pending or revision status
+end
+```
+
+---
+
+## 5. Activity Diagrams
+
+### 5.1 Email authentication activity (AD-01)
+
+The activity starts with an email request and ends either with an authenticated
+session or a reported failure. No authenticated session is created before
+successful verification.
+
+```mermaid
 flowchart TD
-    Start([شروع]) --> EnterEmail[وارد کردن ایمیل]
-    EnterEmail --> ValidateEmail{ایمیل معتبر است؟}
-    ValidateEmail -- خیر --> EmailError[نمایش خطای ایمیل]
-    EmailError --> End([پایان])
-    ValidateEmail -- بله --> Generate[تولید کد موقت و ذخیره امن]
-    Generate --> Send[ارسال کد از طریق Resend]
-    Send --> Delivered{ارسال موفق بود؟}
-    Delivered -- خیر --> SendError[نمایش خطای ارسال]
-    SendError --> End
-    Delivered -- بله --> EnterCode[وارد کردن کد]
-    EnterCode --> Verify{کد معتبر، فعال و مصرف‌نشده است؟}
-    Verify -- خیر --> CodeError[نمایش خطا و اعمال محدودیت تلاش]
+    Start([Start]) --> Email[Enter email address]
+    Email --> ValidEmail{Email valid?}
+    ValidEmail -- No --> EmailError[Show email validation error]
+    ValidEmail -- Yes --> Generate[Generate temporary code]
+    Generate --> Store[Store protected code data]
+    Store --> Send[Request email delivery]
+    Send --> Delivered{Delivery successful?}
+    Delivered -- No --> DeliveryError[Show delivery error]
+    Delivered -- Yes --> EnterCode[Enter received code]
+    EnterCode --> Verify{Code valid, active and unused?}
+    Verify -- No --> CodeError[Show error and enforce attempt limit]
+    Verify -- Yes --> Consume[Mark code as consumed]
+    Consume --> Session[Create Auth.js session]
+    Session --> Success([Sign-in complete])
+    EmailError --> End([End])
+    DeliveryError --> End
     CodeError --> End
-    Verify -- بله --> Consume[مصرف کد]
-    Consume --> Session[ایجاد نشست Auth.js]
-    Session --> Success[ورود به داشبورد]
-    Success --> End
 ```
 
-## ایجاد تیم و پیوستن عضو (AD-02)
+### 5.2 Investigation of a crime-scene hotspot (AD-02)
 
-ایجاد تیم، ثبت سرگروه را انجام می‌دهد. پیوستن عضو به تیم مستلزم کد معتبر
-و ظرفیت خالی است. در شاخهٔ ناموفق، هیچ عضویتی ثبت نمی‌شود.
+An authorized member opens the two-dimensional scene and selects a hotspot.
+The observation is displayed and the discovery state is saved for that
+member and case.
 
-``` mermaid
+```mermaid
 flowchart TD
-    Start([شروع]) --> Choice{نوع عملیات؟}
-    Choice -- ایجاد تیم --> Create[ثبت اطلاعات تیم]
-    Create --> SetLeader[ثبت ایجادکننده به‌عنوان سرگروه]
-    SetLeader --> Generate[تولید کد دعوت]
-    Generate --> Done([پایان موفق])
-    Choice -- پیوستن --> Input[دریافت کد دعوت]
-    Input --> Find[یافتن دعوت و تیم]
-    Find --> Valid{کد معتبر است؟}
-    Valid -- خیر --> Error[رد درخواست]
-    Valid -- بله --> Capacity{ظرفیت تیم موجود است؟}
-    Capacity -- خیر --> Error
-    Capacity -- بله --> Membership[ثبت عضویت در تراکنش]
-    Membership --> Done
-    Error --> End([پایان بدون تغییر])
-```
-
-## بررسی صحنه و ثبت سرنخ (AD-03)
-
-تحلیل‌گر صحنهٔ دوبعدی را باز می‌کند، یک hotspot را انتخاب می‌کند و مشاهدهٔ
-مرتبط را می‌بیند. وضعیت کشف برای همان عضو و پرونده ذخیره می‌شود و یافته در
-صورت مجاز بودن می‌تواند با تیم به اشتراک گذاشته شود.
-
-``` mermaid
-flowchart TD
-    Start([شروع]) --> OpenScene[باز کردن صحنه پرونده]
-    OpenScene --> SelectHotspot[انتخاب نقطه قابل بررسی]
-    SelectHotspot --> CheckAccess{دسترسی به پرونده مجاز است؟}
-    CheckAccess -- خیر --> Denied[نمایش خطای دسترسی]
-    CheckAccess -- بله --> ShowObservation[نمایش مشاهده مرتبط]
-    ShowObservation --> Save[ذخیره وضعیت کشف عضو و پرونده]
-    Save --> Saved{ذخیره موفق است؟}
-    Saved -- خیر --> SaveError[نمایش خطا؛ بدون تأیید موفقیت]
-    Saved -- بله --> Share{اشتراک با تیم؟}
-    Share -- بله --> Publish[اشتراک یافته با اعضای مجاز]
-    Share -- خیر --> Finish([پایان])
+    Start([Start]) --> Open[Open case scene]
+    Open --> Select[Select a scene hotspot]
+    Select --> Access{Member authorized?}
+    Access -- No --> Denied[Show access error]
+    Access -- Yes --> Observation[Display hotspot observation]
+    Observation --> Save[Save member discovery state]
+    Save --> Saved{Save successful?}
+    Saved -- No --> Error[Show save error]
+    Saved -- Yes --> Share{Share finding with team?}
+    Share -- Yes --> Publish[Share with authorized team members]
+    Share -- No --> Finish([End])
     Publish --> Finish
     Denied --> Finish
-    SaveError --> Finish
+    Error --> Finish
 ```
 
-## نهایی‌سازی رأی تیم (AD-04)
+### 5.3 Final verdict workflow (AD-03)
 
-رأی فقط با تکمیل نتیجه، استدلال و شواهد ثبت می‌شود. سپس همهٔ اعضای فعلی
-باید تصمیم خود را ثبت کنند. هر ویرایش رأی، تأییدهای قبلی را باطل می‌کند.
-نتیجهٔ نهایی تا زمانی که همه تأیید نکرده‌اند نمایش داده نمی‌شود.
+The final verdict is validated before submission. The result remains hidden
+until all current team members have confirmed the same version of the
+submission.
 
-``` mermaid
+```mermaid
 flowchart TD
-    Start([شروع]) --> Fill[تکمیل نتیجه، استدلال و شواهد]
-    Fill --> Validate{فیلدهای الزامی کامل‌اند؟}
-    Validate -- خیر --> Fix[نمایش خطا و اصلاح فرم]
-    Fix --> Fill
-    Validate -- بله --> Submit[ثبت رأی تیم]
-    Submit --> Await[وضعیت در انتظار تأیید]
-    Await --> Confirm[ثبت تأیید یا رد هر عضو فعلی]
-    Confirm --> Edited{رأی ویرایش شده است؟}
-    Edited -- بله --> Reset[باطل کردن تأییدهای قبلی]
-    Reset --> Await
-    Edited -- خیر --> All{همه اعضای فعلی تأیید کرده‌اند؟}
-    All -- خیر --> Await
-    All -- بله --> Evaluate[ارزیابی راهکار در سمت سرور]
-    Evaluate --> Finalize[ثبت نتیجه نهایی]
-    Finalize --> Reveal[نمایش نتیجه و نامه بازرس]
-    Reveal --> End([پایان])
+    Start([Start]) --> Complete[Enter conclusion, reasoning and evidence]
+    Complete --> Valid{Required fields complete?}
+    Valid -- No --> Correct[Show validation errors]
+    Correct --> Complete
+    Valid -- Yes --> Submit[Save team submission]
+    Submit --> Pending[Wait for member confirmations]
+    Pending --> Confirm[Record member confirmation]
+    Confirm --> Edited{Submission edited?}
+    Edited -- Yes --> Reset[Invalidate previous confirmations]
+    Reset --> Pending
+    Edited -- No --> All{All current members confirmed?}
+    All -- No --> Pending
+    All -- Yes --> Evaluate[Evaluate canonical solution on server]
+    Evaluate --> Finalize[Persist final result]
+    Finalize --> Reveal[Display result and Inspector letter]
+    Reveal --> End([End])
 ```
 
-------------------------------------------------------------------------
+---
 
-# ماشین حالت
+## 6. State Machine Diagrams
 
-## چرخهٔ کد تأیید ایمیل (SM-01)
+### 6.1 Verification-code lifecycle (SM-01)
 
-کد پس از تولید برای ارسال آماده می‌شود. کد منقضی‌شده یا مصرف‌شده دیگر قابل
-استفاده نیست. تأیید موفق کد را مصرف می‌کند و مسیر ایجاد نشست را فعال
-می‌سازد.
+A verification code can be delivered, rejected, expired, or consumed.
+A consumed or expired code cannot be used to create a session.
 
-``` mermaid
+```mermaid
 stateDiagram-v2
-    [*] --> Generated: تولید کد
-    Generated --> Delivered: ارسال موفق
-    Generated --> DeliveryFailed: خطای ارسال
+    [*] --> Generated
+    Generated --> DeliveryPending
+    DeliveryPending --> Delivered: Provider accepts delivery
+    DeliveryPending --> DeliveryFailed: Provider error
+    Delivered --> Verified: Valid code submitted
+    Delivered --> Expired: Expiry time reached
+    Delivered --> Rejected: Invalid attempt limit reached
+    Verified --> Consumed: Mark code as used
     DeliveryFailed --> [*]
-    Delivered --> Verified: کد معتبر و تأیید موفق
-    Delivered --> Expired: پایان مهلت
-    Delivered --> AttemptsExceeded: عبور از حد تلاش
-    Verified --> Consumed: مصرف کد و ایجاد نشست
+    Expired --> [*]
+    Rejected --> [*]
     Consumed --> [*]
-    Expired --> [*]
-    AttemptsExceeded --> [*]
 ```
 
-## وضعیت دعوت تیم (SM-02)
+### 6.2 Final submission lifecycle (SM-02)
 
-دعوت تا زمان اعتبار قابل استفاده است. پس از پیوستن موفق، دعوت مصرف‌شده
-محسوب می‌شود؛ پس از انقضا نیز نباید برای ایجاد عضویت جدید پذیرفته شود.
-SRS وجود وضعیت اعتبار دعوت را مشخص کرده است؛ جزئیات زمان انقضا در
-پیکربندی سامانه تعیین می‌شود.
+The submission remains pending while confirmations are outstanding. An edit
+resets prior confirmations. Finalization occurs only after every current
+team member confirms the same submission.
 
-``` mermaid
-stateDiagram-v2
-    [*] --> Active: ایجاد کد دعوت
-    Active --> Accepted: کد معتبر و عضویت موفق
-    Active --> Expired: پایان اعتبار
-    Accepted --> [*]
-    Expired --> [*]
-```
-
-## وضعیت رأی نهایی (SM-03)
-
-رأی پس از اعتبارسنجی ثبت می‌شود و تا تأیید همهٔ اعضای فعلی در وضعیت انتظار
-باقی می‌ماند. ویرایش رأی، تمام تأییدهای قبلی را باطل می‌کند و فرایند تأیید
-از نو انجام می‌شود. فقط وضعیت نهایی اجازهٔ نمایش نتیجه و نامهٔ بازرس را
-می‌دهد.
-
-``` mermaid
+```mermaid
 stateDiagram-v2
     [*] --> Draft
-    Draft --> Submitted: اعتبارسنجی و ثبت رأی
-    Submitted --> AwaitingConfirmations: نمایش برای اعضای فعلی
-    AwaitingConfirmations --> AwaitingConfirmations: ثبت تصمیم؛ هنوز همه تأیید نکرده‌اند
-    AwaitingConfirmations --> Draft: ویرایش رأی و باطل شدن تأییدها
-    AwaitingConfirmations --> Finalized: تأیید همه اعضای فعلی و ارزیابی سرور
-    Finalized --> [*]: نمایش نتیجه و نامه بازرس
+    Draft --> Submitted: Required fields valid
+    Submitted --> AwaitingConfirmation
+    AwaitingConfirmation --> AwaitingConfirmation: Member confirms; others pending
+    AwaitingConfirmation --> RevisionRequired: Member rejects or submission edited
+    RevisionRequired --> Draft: Team revises verdict
+    AwaitingConfirmation --> ReadyForEvaluation: All current members confirm
+    ReadyForEvaluation --> Finalized: Server evaluates and stores result
+    Finalized --> [*]
 ```
 
-------------------------------------------------------------------------
+---
 
-# مؤلفه‌ها
+## 7. Component Diagram
 
-## اجزای سامانه (CO-01)
+### 7.1 Application components (CO-01)
 
-مرورگر رابط Next.js را دریافت می‌کند و درخواست‌های خصوصی را به مسیرهای API
-می‌فرستد. مسیرهای API نشست و مجوزها را بررسی می‌کنند و سرویس‌های کاربردی
-قواعد دامنه را اجرا می‌کنند. دسترسی پایدار به داده فقط از طریق Prisma
-انجام می‌شود. Google OAuth و Resend سرویس‌های بیرونی‌اند و راهکار canonical
-پرونده در سمت سرور باقی می‌ماند.
+The browser communicates with the Next.js application over HTTPS. The
+application contains the user interface and server-side API logic. Domain
+services enforce business rules and use Prisma to access PostgreSQL.
+Authentication and email delivery are provided through configured external
+services.
 
-``` mermaid
+```mermaid
 flowchart TB
-    Browser["مرورگر کاربر<br/>React UI"]
-    subgraph AppHost["میزبان برنامه وب — Next.js / Node.js"]
-      Pages["صفحات و مؤلفه‌های رابط"]
-      Routes["API Routes<br/>auth / email / teams / board / interrogation / journal / scene"]
-      Auth["Auth.js و کنترل نشست"]
-      Services["سرویس‌های کاربردی<br/>Team / Case / Investigation / Verdict"]
-      Prisma["Prisma ORM"]
+    Browser[Web Browser]
+    subgraph Application["Next.js Application"]
+      UI[React User Interface]
+      API[Route Handlers / Server Actions]
+      Auth[Auth.js Integration]
+      Domain[Domain Services]
+      Prisma[Prisma Data Access]
     end
-    DB[("PostgreSQL")]
-    Resend["Resend Email API"]
-    Google["Google OAuth"]
-    Browser --> Pages
-    Pages --> Routes
-    Routes --> Auth
-    Routes --> Services
-    Services --> Prisma
-    Prisma --> DB
-    Auth --> DB
-    Routes --> Resend
-    Auth <--> Google
+    DB[(PostgreSQL)]
+    Google[Google OAuth]
+    Email[Email Provider]
+
+    Browser <-->|HTTPS| UI
+    UI --> API
+    API --> Auth
+    API --> Domain
+    Auth --> Prisma
+    Domain --> Prisma
+    Prisma <-->|SQL| DB
+    Auth <-->|OAuth| Google
+    Domain -->|Verification email request| Email
 ```
 
-------------------------------------------------------------------------
+---
 
-# بسته‌ها
+## 8. Package Diagram
 
-## ساختار منطقی بسته‌ها (PK-01)
+### 8.1 Logical package organization (PK-01)
 
-وابستگی‌ها از رابط کاربری به سرویس‌های کاربردی و از سرویس‌ها به دامنه و
-زیرساخت هدایت می‌شوند. منطق رابط کاربری نباید مستقیماً به PostgreSQL متصل
-شود؛ تمام دسترسی داده از لایهٔ Prisma عبور می‌کند.
+The packages separate authentication, team management, case content, and
+investigation features. Shared infrastructure provides database access and
+common validation. The user interface depends on application services rather
+than accessing the database directly.
 
-``` mermaid
+```mermaid
 flowchart TB
     subgraph Presentation["presentation"]
-      WebUI["Next.js Pages / React Components"]
-      API["API Route Handlers"]
+      Pages[Pages and Layouts]
+      Components[Reusable UI Components]
     end
     subgraph Application["application"]
-      AuthService["Authentication Service"]
-      TeamService["Team Service"]
-      CaseService["Case and Archive Service"]
-      InvestigationService["Investigation Service"]
-      InterrogationService["Interrogation Service"]
-      VerdictService["Verdict Service"]
-      JournalService["Journal Service"]
+      AuthService[Authentication Service]
+      TeamService[Team Service]
+      CaseService[Case Service]
+      InvestigationService[Investigation Services]
+      VerdictService[Verdict Service]
     end
     subgraph Domain["domain"]
-      Entities["User / Team / Case / Evidence"]
-      Rules["Membership / Role / Access Rules"]
-      VerdictRules["Submission / Confirmation Rules"]
+      Users[Users and Memberships]
+      Cases[Cases and Roles]
+      Records[Investigation Records]
+      Verdicts[Submissions and Confirmations]
     end
     subgraph Infrastructure["infrastructure"]
-      Prisma["Prisma Data Access"]
-      AuthJS["Auth.js Adapter and Session"]
-      Email["Resend Adapter"]
-      OAuth["Google OAuth Adapter"]
-      PostgreSQL[("PostgreSQL")]
+      Prisma[Prisma Repository Layer]
+      Providers[External Provider Adapters]
+      Database[(PostgreSQL)]
     end
-    WebUI --> API
-    API --> Application
-    Application --> Domain
-    Application --> Infrastructure
-    Prisma --> PostgreSQL
-    AuthService --> AuthJS
-    AuthService --> Email
-    AuthService --> OAuth
+
+    Pages --> Components
+    Pages --> AuthService
+    Pages --> TeamService
+    Pages --> CaseService
+    Pages --> InvestigationService
+    Pages --> VerdictService
+    AuthService --> Users
+    TeamService --> Users
+    CaseService --> Cases
+    InvestigationService --> Records
+    VerdictService --> Verdicts
+    AuthService --> Providers
+    AuthService --> Prisma
+    TeamService --> Prisma
+    CaseService --> Prisma
+    InvestigationService --> Prisma
+    VerdictService --> Prisma
+    Prisma --> Database
 ```
 
-------------------------------------------------------------------------
+---
 
-# استقرار
+## 9. Deployment Diagram
 
-## محیط اجرای سامانه (DP-01)
+### 9.1 Version 1.0 deployment environment (DP-01)
 
-کاربر از مرورگر پشتیبانی‌شده و از طریق HTTPS به برنامهٔ وب دسترسی دارد.
-رابط کاربری و API در محیط اجرای Next.js/Node.js میزبانی می‌شوند. برنامه
-با Prisma به PostgreSQL متصل می‌شود. ارسال کد ایمیل و ورود Google از طریق
-سرویس‌های بیرونی انجام می‌شود. هیچ اتصال مستقیمی از مرورگر به پایگاه داده
-وجود ندارد.
+The user accesses the application through a supported browser using HTTPS.
+The Next.js application executes server-side logic and connects to
+PostgreSQL through Prisma. External authentication and email services are
+accessed from the server-side application.
 
-``` mermaid
+```mermaid
 flowchart TB
-    subgraph Client["دستگاه کاربر"]
-      Browser["مرورگر وب<br/>Chrome / Edge / Firefox / Safari"]
+    subgraph Client["Client Device"]
+      Browser[Supported Web Browser]
     end
-    subgraph Hosting["محیط میزبانی برنامه"]
-      Node["Node.js Runtime"]
-      Next["Next.js Application<br/>React UI + API"]
-      Auth["Auth.js"]
-      Prisma["Prisma ORM"]
+    subgraph Hosting["Application Hosting Environment"]
+      Runtime[Node.js Runtime]
+      Next[Next.js Application]
+      Auth[Auth.js]
+      Prisma[Prisma ORM]
     end
-    subgraph Data["محیط داده"]
-      PostgreSQL[("PostgreSQL Database")]
+    subgraph Data["Data Environment"]
+      DB[(PostgreSQL Database)]
     end
-    subgraph External["سرویس‌های بیرونی"]
-      Email["Resend"]
-      Google["Google OAuth"]
+    subgraph External["External Services"]
+      Google[Google OAuth]
+      Mail[Configured Email Provider]
     end
-    Browser <-->|"HTTPS"| Next
+
+    Browser <-->|HTTPS| Next
+    Next --> Runtime
     Next --> Auth
     Next --> Prisma
     Auth --> Prisma
-    Prisma <-->|"Database connection"| PostgreSQL
-    Next <-->|"HTTPS API"| Email
-    Auth <-->|"OAuth flow"| Google
+    Prisma <-->|Database connection| DB
+    Auth <-->|OAuth flow| Google
+    Next -->|Email verification request| Mail
 ```
 
-------------------------------------------------------------------------
+---
 
-## نکات طراحی و ردیابی نیازمندی‌ها
+## 10. Requirements Traceability
 
-1.  **احراز هویت:** ورود ایمیلی در SRS با کد یک‌بارمصرف تعریف شده است؛
-    بنابراین در نمودارها ورود با رمز عبور مدل نشده است. پشتیبانی Google
-    نیز با اولویت Important نشان داده شده است.
-2.  **نقش‌ها:** Investigator، Analyst، Archivist و Strategist نقش‌های
-    انتخابی برای هر پرونده‌اند. آن‌ها زیرنوع دائمی User نیستند؛ به همین
-    دلیل در مدل کلاس با CaseRoleAssignment نمایش داده شده‌اند.
-3.  **بازجویی:** پاسخ هر پرسش از محتوای تعریف‌شدهٔ پرونده دریافت می‌شود.
-    تولید پاسخ آزاد با هوش مصنوعی خارج از محدودهٔ نسخهٔ 1.0 است.
-4.  **تختهٔ استنتاج:** snapshot به‌صورت مستقل برای هر عضو و پرونده ذخیره
-    می‌شود؛ همگام‌سازی زندهٔ تختهٔ مشترک در نسخهٔ 1.0 وجود ندارد.
-5.  **پیام تیمی:** پیام‌ها در پایگاه داده ذخیره و برای اعضای مجاز بازیابی
-    می‌شوند؛ SRS تحویل بلادرنگ را تضمین نمی‌کند.
-6.  **رأی نهایی:** تا زمانی که تمام اعضای فعلی تیم رأی را تأیید
-    نکرده‌اند، راهکار canonical و نامهٔ بازرس نمایش داده نمی‌شود. ویرایش
-    رأی، تأییدهای قبلی را باطل می‌کند.
-7.  **امنیت:** راهکار canonical پرونده فقط در سمت سرور نگهداری می‌شود و
-    نباید در دادهٔ عمومی پرونده یا bundle سمت کاربر قرار بگیرد.
-8.  **پایگاه داده:** PostgreSQL و Prisma مطابق محدودیت‌های C-2 و C-3 و
-    الزامات بخش 6.4.3 مدل شده‌اند.
+The following mapping connects the diagrams to the principal SRS requirement
+groups. It is intended as a navigation aid; detailed acceptance criteria
+remain defined in SRS-TSS-1.0.
 
-### ردیابی دسته‌ای نمودارها به نیازمندی‌ها
+- **UC-01 — Main system use cases:** UR-1.x, UR-2.x, UR-3.x, UR-4.x and UR-9.x.
+- **UC-02 — Investigation roles:** UR-5.x, UR-6.x, UR-7.x and UR-8.x.
+- **UC-03 — Team management:** UR-3.x and UR-4.x; FR-4.1.x to FR-4.5.x.
+- **CD-01 — Core domain model:** FR-2.x, FR-4.x and FR-5.x.
+- **CD-02 — Investigation content:** FR-6.x, FR-7.x, FR-8.x and FR-9.1.x.
+- **CD-03 — Collaboration and verdict:** FR-9.2.x, FR-10.x and FR-11.x.
+- **CD-04 — Authentication model:** FR-2.1.x, FR-2.2.x and FR-2.3.x.
+- **SD-01 and AD-01 — Email authentication:** FR-2.1.x, NFR-SEC4, NFR-E2 and NFR-E3.
+- **SD-02 — Team joining:** FR-4.2.x and the team-capacity business rules.
+- **SD-03 — Interrogation:** FR-6.2.x.
+- **SD-04 — Deduction board:** FR-9.2.5 to FR-9.2.7 and NFR-SEC3.
+- **SD-05 and AD-03 — Final verdict:** FR-11.1.x to FR-11.3.x and NFR-REL2.
+- **AD-02 — Scene investigation:** FR-7.1.x and FR-7.2.x.
+- **SM-01 — Verification-code lifecycle:** FR-2.1.x and NFR-SEC4.
+- **SM-02 — Submission lifecycle:** FR-11.1.x to FR-11.3.x and BR-12 to BR-16.
+- **CO-01, PK-01 and DP-01 — Architecture:** C-1 to C-12 and Section 6.4.
 
-  -----------------------------------------------------------------------
-  نمودار                              نیازمندی‌های اصلی
-  ----------------------------------- -----------------------------------
-  UC-01 تا UC-04                      UR-1.1 تا UR-9.7
+---
 
-  CD-01                               FR-3.x، FR-4.x، FR-5.x و BR-3 تا
-                                      BR-6
+## 11. Conclusion
 
-  CD-02                               FR-3.3.1، FR-6.1.x، FR-7.x، FR-8.x،
-                                      FR-9.1.x
-
-  CD-03 و CD-04                       FR-6.2.x، FR-7.1.4، FR-9.2.x،
-                                      FR-10.x و BR-10، BR-11
-
-  CD-05                               FR-11.1.x تا FR-11.3.x و BR-12 تا
-                                      BR-16
-
-  CD-06 و CD-07                       FR-0.x، FR-2.1.x، FR-2.2.x و بخش
-                                      6.4
-
-  SD-01                               FR-2.1.1 تا FR-2.1.4، NFR-SEC4،
-                                      NFR-E2، NFR-E3
-
-  SD-02                               FR-4.1.x تا FR-4.3.x، BR-4،
-                                      NFR-SEC2
-
-  SD-03                               FR-6.1.x، FR-6.2.x، BR-7
-
-  SD-04                               FR-9.2.5 تا FR-9.2.7، BR-10،
-                                      NFR-SEC3
-
-  SD-05، AD-04 و SM-03                FR-11.1.x تا FR-11.3.x، BR-12 تا
-                                      BR-16، NFR-REL2
-
-  AD-01 و SM-01                       FR-2.1.x، NFR-SEC4، NFR-E2
-
-  AD-02 و SM-02                       FR-4.2.x، BR-4
-
-  AD-03                               FR-7.1.x و FR-7.2.x
-
-  CO-01، PK-01، DP-01                 C-1 تا C-12، FR-0.x و بخش 6.4
-  -----------------------------------------------------------------------
+The diagrams describe the main structure and behavior of THE SECRET SOCIETY
+Version 1.0. They cover user interaction, case-specific responsibilities,
+persistent investigation records, team collaboration, authentication, and
+the controlled final-verdict process. The design follows the boundaries and
+constraints established in SRS-TSS-1.0 and leaves explicitly excluded
+features outside the Version 1.0 model.
